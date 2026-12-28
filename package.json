@@ -1,0 +1,12 @@
+{
+  "name": "spawn-trailer",
+  "version": "0.1.0",
+  "description": "Cuts a trailer for a game out of clips its players already recorded",
+  "type": "module",
+  "bin": { "spawn-trailer": "cli.mjs" },
+  "files": ["cli.mjs", "src", "font"],
+  "scripts": { "test": "node --test" },
+  "engines": { "node": ">=20" },
+  "repository": "github:jawadjalal/spawn-trailer",
+  "license": "MIT"
+}
