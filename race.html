@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Preview load lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f4ef;
+      color: #191816;
+      font:
+        500 1.6vw system-ui,
+        Arial,
+        sans-serif;
+      letter-spacing: -0.046em;
+    }
+    main {
+      max-width: 100%;
+      margin: 0 auto;
+      padding: 2.2vw 3.4vw 1vw;
+    }
+    header,
+    footer,
+    .line,
+    .split,
+    .names,
+    .result,
+    .rail {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 1.75vw;
+      border-bottom: 1px solid #17171336;
+    }
+    .logo {
+      font-weight: 830;
+      font-size: 3.45vw;
+      letter-spacing: -0.08em;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      gap: 0.65vw;
+    }
+    .info,
+    .stamp,
+    .state,
+    .step {
+      font:
+        580 1.04vw ui-monospace,
+        monospace;
+      letter-spacing: -0.017em;
+      text-transform: uppercase;
+    }
+    .names {
+      gap: 0.7vw;
+    }
+    .names span {
+      font-weight: 650;
+    }
+    button,
+    select {
+      font: inherit;
+      letter-spacing: inherit;
+      cursor: pointer;
+    }
+    button {
+      border: 0;
+      border-radius: 6vw;
+      color: #fffef8;
+      background: #191816;
+      padding: 0.69vw 1.55vw;
+      font-size: 1.38vw;
+      font-weight: 630;
+    }
+    button:disabled {
+      cursor: wait;
+    }
+    button:hover:enabled {
+      background: #3643fa;
+    }
+    select {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font-size: 1.65vw;
+      font-weight: 700;
+      color: inherit;
+    }
+    .split {
+      gap: 1.26vw;
+      align-items: start;
+      padding: 1.5vw 0 1.9vw;
+    }
+    section {
+      --ink: #635f59;
+      width: 49.32%;
+      min-width: 0;
+    }
+    section:last-child {
+      --ink: #3348eb;
+    }
+    b {
+      font-size: 2.15vw;
+      font-weight: 620;
+      letter-spacing: -0.065em;
+    }
+    .line {
+      padding-bottom: 1vw;
+      color: var(--ink);
+    }
+    .state {
+      display: flex;
+      align-items: center;
+      gap: 0.55vw;
+    }
+    .state:before {
+      content: "";
+      width: 0.61vw;
+      height: 0.61vw;
+      border-radius: 100%;
+      background: currentColor;
+    }
+    .media {
+      isolation: isolate;
+      position: relative;
+      aspect-ratio: 16/9;
+      width: 100%;
+      background: #22211f;
+      overflow: hidden;
+      border-radius: 0.8vw;
+    }
+    .media img,
+    .media video,
+    .waiting {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .waiting {
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at 50% 100%, #414043, #161517 80%);
+    }
+    .waiting svg {
+      width: 4.9vw;
+      animation: roll 1s linear infinite;
+    }
+    @keyframes roll {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+    [hidden] {
+      display: none !important;
+    }
+    .result {
+      padding: 0.99vw 0 0.9vw;
+      align-items: baseline;
+    }
+    .clock {
+      font-size: 4.65vw;
+      font-weight: 580;
+      letter-spacing: -0.057em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .step {
+      text-transform: none;
+      font-family: system-ui, Arial;
+      font-size: 1.2vw;
+      letter-spacing: -0.025em;
+    }
+    .rail {
+      height: 0.55vw;
+      background: #deddd7;
+      overflow: hidden;
+      border-radius: 2em;
+      justify-content: start;
+    }
+    .rail i {
+      height: 100%;
+      background: var(--ink);
+      width: 0%;
+    }
+    .rail i:nth-child(2) {
+      opacity: 0.45;
+    }
+    .rail i:nth-child(3) {
+      opacity: 0.72;
+    }
+    footer {
+      font-size: 1.33vw;
+      font-weight: 520;
+      color: #595853;
+      padding-top: 1.3vw;
+      border-top: 1px solid #17171336;
+    }
+    strong {
+      color: #181714;
+      font-size: 1.44vw;
+      font-weight: 670;
+    }
+    @media (max-aspect-ratio: 1/1) {
+      .split {
+        display: block;
+      }
+      section {
+        width: 100%;
+        padding-bottom: 3vw;
+      }
+      b {
+        font-size: 4.5vw;
+      }
+      .state,
+      .info,
+      .stamp,
+      .step,
+      footer,
+      strong,
+      button,
+      select {
+        font-size: 2.4vw;
+      }
+      .clock {
+        font-size: 7vw;
+      }
+      .logo {
+        font-size: 5vw;
+      }
+      .names span {
+        display: none;
+      }
+      .rail {
+        height: 1vw;
+      }
+      .info {
+        max-width: 28vw;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="logo">Load lab</div>
+      <div class="names">
+        <span>OFFPULSE &nbsp;→&nbsp;</span
+        ><select aria-label="Next game">
+          <option value="m05">Leccy Life London</option>
+          <option value="m08">Breakaway Flight Lab</option>
+          <option value="m14">earth (modded)</option>
+        </select>
+      </div>
+      <button disabled>Preparing…</button>
+    </header>
+    <div class="split"></div>
+    <footer>
+      <strong>Time to first video frame</strong>
+      <div class="info">Local replay &nbsp; / &nbsp; 1 Mbps per side</div>
+    </footer>
+  </main>
+  <template
+    ><section>
+      <div class="line"><b></b><span class="state">Ready</span></div>
+      <div class="media">
+        <div class="waiting">
+          <svg viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="36" stroke="#ffffff29" stroke-width="5" fill="none" />
+            <circle
+              cx="40"
+              cy="40"
+              r="36"
+              stroke="#fffffa"
+              stroke-width="5"
+              stroke-linecap="round"
+              fill="none"
+              stroke-dasharray="58 188"
+            />
+          </svg>
+        </div>
+        <img hidden alt="" /><video muted playsinline hidden></video>
+      </div>
+      <div class="result"><span class="clock">0.00s</span><span class="step"></span></div>
+      <div class="rail"><i></i><i></i><i></i></div></section
+  ></template>
+  <script type="module" src="/race.js"></script>
+</html>

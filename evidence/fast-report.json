@@ -1,0 +1,76 @@
+{
+  "units": "ms",
+  "order": [
+    "min",
+    "median",
+    "max"
+  ],
+  "report": {
+    "m05": {
+      "baseline": [
+        1901,
+        1924,
+        1993
+      ],
+      "prototype": [
+        646,
+        677,
+        708
+      ],
+      "pairedSavings": [
+        1193,
+        1271,
+        1346
+      ],
+      "wins": 5,
+      "recorded": [
+        2027,
+        734
+      ]
+    },
+    "m08": {
+      "baseline": [
+        1903,
+        1944,
+        2003
+      ],
+      "prototype": [
+        617,
+        646,
+        695
+      ],
+      "pairedSavings": [
+        1251,
+        1298,
+        1335
+      ],
+      "wins": 5,
+      "recorded": [
+        1937,
+        649
+      ]
+    },
+    "m14": {
+      "baseline": [
+        2154,
+        2161,
+        2241
+      ],
+      "prototype": [
+        770,
+        790,
+        854
+      ],
+      "pairedSavings": [
+        1350,
+        1371,
+        1387
+      ],
+      "wins": 5,
+      "recorded": [
+        2196,
+        791
+      ]
+    }
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "game": "offpulse",
+      "old": {
+        "mode": "reuse",
+        "ms": 1054.7000000001863,
+        "requests": 2,
+        "wire": 127535
+      },
+      "change": {
+        "mode": "seed",
+        "ms": 1029.4000000003725,
+        "requests": 1,
+        "wire": 126806
+      },
+      "verified": true
+    },
+    {
+      "game": "leccy-life-london",
+      "old": {
+        "mode": "reuse",
+        "ms": 102.29999999981374,
+        "requests": 1,
+        "wire": 11037
+      },
+      "change": {
+        "mode": "reuse",
+        "ms": 152.40000000037253,
+        "requests": 1,
+        "wire": 11037
+      },
+      "verified": true
+    },
+    {
+      "game": "breakaway-flight-lab",
+      "old": {
+        "mode": "reuse",
+        "ms": 98.69999999925494,
+        "requests": 1,
+        "wire": 7121
+      },
+      "change": {
+        "mode": "reuse",
+        "ms": 101.20000000018626,
+        "requests": 1,
+        "wire": 7121
+      },
+      "verified": true
+    },
+    {
+      "game": "leccy-life-london",
+      "old": {
+        "mode": "reuse",
+        "ms": 134.90000000037253,
+        "requests": 1,
+        "wire": 11037
+      },
+      "change": {
+        "mode": "memory",
+        "ms": 7.7000000001862645,
+        "requests": 0,
+        "wire": 0
+      },
+      "verified": true
+    }
+  ],
+  "cache": {
+    "entries": 3,
+    "decodedBytes": 1579926,
+    "packBytes": 461997
+  },
+  "boostScriptBrotli": 1220
+}

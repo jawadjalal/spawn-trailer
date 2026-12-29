@@ -1,0 +1,162 @@
+{
+  "audit": [
+    {
+      "name": "offpulse",
+      "mode": "seed",
+      "decoded": 552757,
+      "cacheTotal": 552757,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "leccy-life-london",
+      "mode": "reuse",
+      "decoded": 525828,
+      "cacheTotal": 1078585,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "breakaway-flight-lab",
+      "mode": "reuse",
+      "decoded": 501341,
+      "cacheTotal": 1579926,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "earth-modded",
+      "mode": "reuse",
+      "decoded": 629404,
+      "cacheTotal": 1656573,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "bike-life-killhaven",
+      "mode": "reuse",
+      "decoded": 525691,
+      "cacheTotal": 1656436,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "criss-cross",
+      "mode": "reuse",
+      "decoded": 493738,
+      "cacheTotal": 1648833,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "earth-rendering-performance",
+      "mode": "reuse",
+      "decoded": 510550,
+      "cacheTotal": 1529979,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "hightrick-show-off",
+      "mode": "reuse",
+      "decoded": 509862,
+      "cacheTotal": 2039841,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "jetpack-life-global-server",
+      "mode": "reuse",
+      "decoded": 447822,
+      "cacheTotal": 1961972,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "optimized",
+      "mode": "reuse",
+      "decoded": 516821,
+      "cacheTotal": 1985055,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "recoil-angels",
+      "mode": "reuse",
+      "decoded": 510216,
+      "cacheTotal": 1984721,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "shrink-me",
+      "mode": "reuse",
+      "decoded": 509530,
+      "cacheTotal": 1984389,
+      "verified": true,
+      "repeatRequests": 0
+    },
+    {
+      "name": "the-long-road",
+      "mode": "reuse",
+      "decoded": 517608,
+      "cacheTotal": 2054175,
+      "verified": true,
+      "repeatRequests": 0
+    }
+  ],
+  "requests": [
+    {
+      "name": "offpulse.seed",
+      "bytes": 126806
+    },
+    {
+      "name": "leccy-life-london.patch",
+      "bytes": 11037
+    },
+    {
+      "name": "breakaway-flight-lab.patch",
+      "bytes": 7121
+    },
+    {
+      "name": "earth-modded.patch",
+      "bytes": 27899
+    },
+    {
+      "name": "bike-life-killhaven.patch",
+      "bytes": 11481
+    },
+    {
+      "name": "criss-cross.patch",
+      "bytes": 5951
+    },
+    {
+      "name": "earth-rendering-performance.patch",
+      "bytes": 8660
+    },
+    {
+      "name": "hightrick-show-off.patch",
+      "bytes": 8513
+    },
+    {
+      "name": "jetpack-life-global-server.patch",
+      "bytes": 5101
+    },
+    {
+      "name": "optimized.patch",
+      "bytes": 9834
+    },
+    {
+      "name": "recoil-angels.patch",
+      "bytes": 9277
+    },
+    {
+      "name": "shrink-me.patch",
+      "bytes": 8933
+    },
+    {
+      "name": "the-long-road.patch",
+      "bytes": 10305
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+[
+  {
+    "variant": "fast",
+    "id": "m05",
+    "verified": true,
+    "rows": [
+      {
+        "html": 1001,
+        "poster": 1413,
+        "first": 2027,
+        "mode": "baseline",
+        "format": "H264"
+      },
+      {
+        "html": 114,
+        "poster": 114,
+        "first": 734,
+        "mode": "reuse",
+        "format": "AV1"
+      }
+    ]
+  },
+  {
+    "variant": "fast",
+    "id": "m08",
+    "verified": true,
+    "rows": [
+      {
+        "html": 968,
+        "poster": 1346,
+        "first": 1937,
+        "mode": "baseline",
+        "format": "H264"
+      },
+      {
+        "html": 100,
+        "poster": 100,
+        "first": 649,
+        "mode": "reuse",
+        "format": "AV1"
+      }
+    ]
+  },
+  {
+    "variant": "fast",
+    "id": "m14",
+    "verified": true,
+    "rows": [
+      {
+        "html": 1132,
+        "poster": 1619,
+        "first": 2196,
+        "mode": "baseline",
+        "format": "H264"
+      },
+      {
+        "html": 251,
+        "poster": 251,
+        "first": 791,
+        "mode": "reuse",
+        "format": "AV1"
+      }
+    ]
+  }
+]

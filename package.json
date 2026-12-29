@@ -1,0 +1,13 @@
+{
+  "name": "spawn-load-lab",
+  "private": true,
+  "type": "module",
+  "description": "An independent experiment measuring time to the first frame of a game preview",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test pack.test.mjs && node evidence/verify.cjs",
+    "demo": "python3 demo.py",
+    "replay": "python3 demo.py --serve"
+  }
+}

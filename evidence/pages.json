@@ -1,0 +1,80 @@
+{
+  "offpulse": {
+    "raw": 552757,
+    "before": 126520,
+    "after": 15204,
+    "verified": true
+  },
+  "leccy-life-london": {
+    "raw": 525828,
+    "before": 122086,
+    "after": 11037,
+    "verified": true
+  },
+  "breakaway-flight-lab": {
+    "raw": 501341,
+    "before": 118481,
+    "after": 7121,
+    "verified": true
+  },
+  "earth-modded": {
+    "raw": 629404,
+    "before": 139140,
+    "after": 27899,
+    "verified": true
+  },
+  "bike-life-killhaven": {
+    "raw": 525691,
+    "before": 122770,
+    "after": 11481,
+    "verified": true
+  },
+  "criss-cross": {
+    "raw": 493738,
+    "before": 117107,
+    "after": 5951,
+    "verified": true
+  },
+  "earth-rendering-performance": {
+    "raw": 510550,
+    "before": 119699,
+    "after": 8660,
+    "verified": true
+  },
+  "hightrick-show-off": {
+    "raw": 509862,
+    "before": 119664,
+    "after": 8513,
+    "verified": true
+  },
+  "jetpack-life-global-server": {
+    "raw": 447822,
+    "before": 109223,
+    "after": 5101,
+    "verified": true
+  },
+  "optimized": {
+    "raw": 516821,
+    "before": 120977,
+    "after": 9834,
+    "verified": true
+  },
+  "recoil-angels": {
+    "raw": 510216,
+    "before": 120486,
+    "after": 9277,
+    "verified": true
+  },
+  "shrink-me": {
+    "raw": 509530,
+    "before": 120090,
+    "after": 8933,
+    "verified": true
+  },
+  "the-long-road": {
+    "raw": 517608,
+    "before": 121504,
+    "after": 10305,
+    "verified": true
+  }
+}
