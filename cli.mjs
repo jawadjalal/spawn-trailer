@@ -17,7 +17,7 @@ const HELP = `spawn-trailer: a trailer for a game, cut from clips its players al
   --drop ms        where the song drops, if it was found wrong
   --bpm number     how fast the song is, if it was found wrong
   --title text     the name at the end
-  --words "a|b"    one or two short lines before the drop. --words "" for none
+  --words "a|b"    up to three short lines before the drop. --words "" for none
   --line text      the small line under the name
   --skip c2,c5     clips to leave out
   --font file      a .ttf or .otf
@@ -34,7 +34,7 @@ async function download(url, to) {
 
 function film(folder, t) {
   say(`making the film: ${t.shots.length} shots`);
-  const ids = new Set(t.shots.map((s) => s.source)), clips = t.clips.filter((c) => ids.has(c.id)).map((c) => { const m = measure(c.file); return { id: c.id, file: c.file, audio: m.audio, db: m.db }; });
+  const ids = new Set(t.shots.flatMap((s) => [s, ...(s.tiles ?? [])]).map((s) => s.source)), clips = t.clips.filter((c) => ids.has(c.id)).map((c) => { const m = measure(c.file); return { id: c.id, file: c.file, audio: m.audio, db: m.db }; });
   const to = join(folder, "trailer.mp4"), done = render(t.shots, clips, { song: t.song, bpm: t.bpm, font: t.font, line: t.line, to });
   say(`${to}\n${done.seconds.toFixed(1)} seconds, and the drop is at ${done.drop.toFixed(1)}`);
 }
@@ -73,7 +73,7 @@ async function main() {
     say(`the song runs at ${song.bpm} and drops at ${(song.drop / 1000).toFixed(1)} s`);
   }
   const bpm = song?.bpm ?? Number(o.bpm ?? 125), title = o.title ?? page.title ?? "";
-  const words = o.words !== undefined ? o.words.split("|").map((s) => s.trim()).filter(Boolean).slice(0, 2) : lines(page.headline);
+  const words = o.words !== undefined ? o.words.split("|").map((s) => s.trim()).filter(Boolean).slice(0, 3) : lines(page.headline);
   const shots = plan(cast, { bpm, words, title });
   const t = { from, title, line: o.line ?? (web ? "play it on spawn.co" : ""), bpm, song, font: resolve(o.font ?? join(HERE, "font/DelaGothicOne-Regular.ttf")), clips: cast.map(({ id, file, ms }) => ({ id, file, ms })), shots };
   writeFileSync(join(folder, "trailer.json"), `${JSON.stringify(t, null, 1)}\n`);

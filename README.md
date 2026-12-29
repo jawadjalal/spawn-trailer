@@ -6,7 +6,7 @@ Give it a game on [Spawn](https://spawn.co). It makes the trailer out of clips t
 npx github:jawadjalal/spawn-trailer https://www.spawn.co/@j/the-ninth-bell --song your-song.mp3
 ```
 
-A minute or so later there's a `trailer.mp4`: 1080p, about 25 to 30 seconds, cut on the beat.
+A few minutes later there's a `trailer.mp4`: 1080p, about 25 to 30 seconds, cut on the beat.
 
 You need [Node](https://nodejs.org) 20 or newer and [ffmpeg](https://ffmpeg.org). There's nothing else to install, no account and no key.
 
@@ -19,8 +19,11 @@ A trailer filmed by a script mostly shows a menu, or somebody standing still. Bu
 1. Reads the game's page and downloads the players' clips.
 2. Measures every tenth of a second: how much moves, and how loud it is.
 3. Listens to your song and finds its beat and its drop.
-4. Cuts a calm walk in, puts the best moment on the drop, then the other moments, a quick run and a last look.
-5. Sets the game's own tagline and name in huge letters, with the game still playing inside them.
+4. Cuts a calm walk in, puts the best moment on the drop, then the other moments.
+5. Fills a wall with nine fights, one a hit, then flies into the ninth. It needs three clips for that.
+6. Sets the game's own tagline and name in huge letters, one word at a time, lit by the game that plays inside them.
+
+Menus, score screens and bare sky are measured too, and lose.
 
 No AI model is involved. The same clips and song give the same cut.
 
@@ -37,7 +40,7 @@ npx github:jawadjalal/spawn-trailer ./clips --title "My Game" --line "out now" -
 The first cut is a start. Next to the film you get:
 
 - `clips.jpg`: every clip, one frame a second, one row each
-- `trailer.json`: every shot, with its clip, where it starts in ms, and how many beats it lasts
+- `trailer.json`: every shot, with its clip, where it starts in ms, and how many beats it lasts. The `wall` has eight `tiles` round its edge
 
 Change `trailer.json`, then:
 
@@ -50,7 +53,7 @@ npx github:jawadjalal/spawn-trailer again trailer-the-ninth-bell
 | `--song file` | the song. Without one you hear only the game |
 | `--drop ms`, `--bpm n` | when the drop or the beat was found wrong |
 | `--title`, `--line` | the name at the end, and the small line under it |
-| `--words "a\|b"` | one or two short lines before the drop. `--words ""` for none |
+| `--words "a\|b"` | up to three short lines before the drop. `--words ""` for none |
 | `--skip c2,c5` | clips to leave out |
 | `--font file` | your own .ttf or .otf |
 | `--out folder` | where everything goes |
