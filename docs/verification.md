@@ -4,7 +4,7 @@
 
 Two automated players used separate Chromium profiles and full clones of the private Spawn game. Mia imported Leo’s nitro branch, compared both builds and sent a review at 3.80 seconds through a local test folder. Leo replayed the inputs at that timestamp. The merged car compiled and reached 160 km/h with two rings and 110 m in the recorded run. Commit `38f385b3` had both parents, both upgrades and the selected speed cap. Neither main branch moved.
 
-The README GIF shows the local version of this flow. The earlier launch film shows the previous interface. Chromium layout checks covered widths from 340 to 1366 pixels plus the 1440-pixel collaboration run. These were browser tests on Linux. Physical phones and sharing across separate machines were outside this run.
+The README GIF shows the local version of this flow. The earlier launch film shows the previous interface. Chromium layout checks covered widths from 340 to 1366 pixels plus the 1440-pixel collaboration run. On the bundled game, touch emulation at 340 and 390 pixels covered comparison, the conflict filter, visual highlighting, replay, preview, acceptance and history. The browser suite also checks that the page stays within the viewport through the merge. These were browser tests on Linux. Physical phones and sharing across separate machines were outside this run.
 
 ## Shared playtest on the sunset course
 

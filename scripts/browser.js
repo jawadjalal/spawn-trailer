@@ -121,6 +121,38 @@ try {
     const note = await p.locator('.changeList.side1').innerText()
     assert.match(note, /Rear wing/)
     assert.doesNotMatch(note, /Nitro|160 km/)
+    // Opening the merge changes main's flex alignment. Test the page
+    // itself on a touch viewport, not just the widths of the two games.
+    const phone = await browser.newPage({
+      viewport: { width: 340, height: 844 },
+      isMobile: true,
+      hasTouch: true,
+    })
+    phone.on('pageerror', (e) => errors.push(e.message))
+    const fitsPhone = async () => {
+      assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth), 340)
+    }
+    await phone.goto(url)
+    await phone.waitForSelector('.conflict')
+    await phone.tap('#merge')
+    await phone.waitForSelector('.advice')
+    await fitsPhone()
+    assert.match(await phone.innerText('.hint'), /Drag to steer/)
+    await phone.tap('#preview')
+    await phone.waitForSelector('#accept')
+    assert.ok(await phone.isDisabled('#accept'))
+    await fitsPhone()
+    await phone.tap('#play')
+    await phone.fill('#mergedName', 'phone-merge')
+    await phone.tap('#accept')
+    await phone.waitForSelector('#again')
+    await fitsPhone()
+    await phone.tap('#again')
+    await phone.waitForFunction(() => document.querySelector('#version1')?.value === 'phone-merge')
+    await phone.tap('#historyTab')
+    await phone.waitForSelector('.tree')
+    await fitsPhone()
+    await phone.close()
   } else if (star) {
     await p.setViewportSize({ width: 1360, height: 940 })
     await p.click('#exchange')

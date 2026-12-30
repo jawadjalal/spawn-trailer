@@ -50,7 +50,15 @@ export function graph(el, info, pending, select, fork) {
     })
   const { rows, columns, lanes } = layout(history, focus)
   el.className = 'tree'
-  const width = Math.max(el.clientWidth - 4, columns * 245 + 35),
+  // Keep short forks visible as a whole on phones. Larger histories
+  // scroll within the tree while the rest of the editor stays in place.
+  const available = el.clientWidth - 4
+  const compact = available < 760
+  const step = compact ? Math.max(102, Math.min(168, Math.floor(available / columns))) : 245
+  const inset = compact ? step / 2 : 132
+  el.classList.toggle('compactTree', compact)
+  el.style.setProperty('--node-width', step - 20 + 'px')
+  const width = Math.max(available, columns * step + (compact ? 0 : 35)),
     height = lanes * 54 + 28
   const scene = document.createElement('div')
   scene.style.cssText = 'position:relative;width:' + width + 'px;height:' + height + 'px'
@@ -61,7 +69,7 @@ export function graph(el, info, pending, select, fork) {
   svg.setAttribute('aria-hidden', 'true')
   scene.append(svg)
   for (const n of rows) {
-    n.x = columns === 1 ? width / 2 : 132 + (n.column * (width - 264)) / (columns - 1)
+    n.x = columns === 1 ? width / 2 : inset + (n.column * (width - 2 * inset)) / (columns - 1)
     n.cy = n.y + height / 2
     n.color =
       n.pending || n.parents.length > 1
@@ -99,6 +107,7 @@ export function graph(el, info, pending, select, fork) {
     label.textContent = n.refs.length
       ? n.refs[0] + (n.refs.length > 1 ? ' +' + (n.refs.length - 1) : '')
       : n.sha.slice(0, 7)
+    if (compact && n.pending) label.textContent = 'Preview'
     const pin = document.createElement('i')
     pin.dataset.lucide =
       n.parents.length > 1
@@ -117,7 +126,8 @@ export function graph(el, info, pending, select, fork) {
         scene.querySelector('.refMenu')?.remove()
         const menu = document.createElement('div')
         menu.className = 'refMenu' + (fork ? ' canFork' : '')
-        menu.style.left = n.x + 'px'
+        const margin = fork ? 129 : 111
+        menu.style.left = Math.max(margin, Math.min(n.x, width - margin)) + 'px'
         menu.style.top = n.cy + 'px'
         for (const ref of n.refs) {
           const name = document.createElement('strong')

@@ -723,6 +723,7 @@ input {
   display: none;
 }
 .merging main {
+  width: 100%;
   max-width: 1220px;
   margin: 0 auto;
   padding: 22px var(--space);
@@ -1020,6 +1021,18 @@ hr {
 .commit svg {
   width: 18px;
   flex-shrink: 0;
+}
+.tree.compactTree .commit {
+  max-width: var(--node-width);
+  font-size: 12px;
+  padding: 0 6px;
+  gap: 4px;
+}
+.tree.compactTree .commit svg {
+  width: 13px;
+}
+.tree.compactTree .commit b {
+  font-weight: 600;
 }
 .tree .commit:hover {
   background: #35394a;
@@ -1847,7 +1860,7 @@ nav > .spacer,
     width: 245px;
   }
   .review {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
   .panel {
@@ -1892,7 +1905,7 @@ nav > .spacer,
 }
 @media (max-width: 720px) {
   .review {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .event {
     gap: 9px;

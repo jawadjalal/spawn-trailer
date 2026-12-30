@@ -280,11 +280,17 @@ function hop() {
   if (paused) updatePlay()
 }
 function setupControls() {
-  if (frames[0]?.space && $('.hint'))
-    $('.hint').innerHTML =
-      info.title === 'Slipstream'
+  if (frames[0]?.space && $('.hint')) {
+    const driving = frames[0].space === 'slipstream'
+    if (matchMedia('(pointer: coarse)').matches)
+      $('.hint').textContent = driving
+        ? 'Tap to race · Drag to steer'
+        : 'Tap to launch · Drag to fly'
+    else
+      $('.hint').innerHTML = driving
         ? '<kbd>Space</kbd> Race <kbd>←</kbd><kbd>→</kbd> Steer <kbd>Shift</kbd> Slow motion'
         : '<kbd>Space</kbd> Launch <kbd>WASD</kbd> Fly <kbd>Shift</kbd> Slow motion'
+  }
   on('play', () => {
     stopReplay()
     if (frames[0]?.started) {
