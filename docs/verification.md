@@ -1,5 +1,23 @@
 # What ran on Spawn
 
+## Slipstream · 3D coast sprint
+
+A separate agent account created a private game from Spawn’s 3D starter. The original racing code compiled with the official CLI. We pushed the baseline to that unpublished game. All experiments stayed local. Automation drove two browser sessions with test author names Mia and Leo.
+
+| Tested version | Commit | Recorded frames | Final speed | Rings | Distance |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Rear wing | `b1aa16a` | 80 | 160 km/h | 2 | 160 m |
+| Nitro | `7202a27` | 70 | 250 km/h | 3 | 270 m |
+| Candidate with both | `10ed4db` | 70 | 160 km/h | 2 | 190 m |
+| Original | `011406a` | 68 | 190 km/h | 2 | 170 m |
+| Accepted turbo-wing | `10ed4db` | 49 | 160 km/h | 2 | 180 m |
+
+Each run sent the same Space press to a fresh private CLI preview over five seconds of wall time. Counters report speed in 5 km/h increments and distance in 10 m increments. Software WebGPU can advance the simulation by different amounts between runs. Use these observations to verify the mechanics, not to benchmark them. The candidate passed the compile check. Its two parents are the first two commits above. Main still matched origin/main after acceptance.
+
+The 36-second film uses actual Playfork screenshots and stepped recordings of these playtests. The edit skips compilation waits and typing. Cursor motion between recorded control positions, zooms and sound were added in Hypjam Plus. The score is original, generated with Sound. The engine, switch, click, pop and movement effects are from Hypjam’s CC0 pack. No Spawn starter code or assets ship with Playfork.
+
+## Earlier tests · Starbreaker
+
 Playfork was tested with **Starbreaker**, an original shooter made in an unpublished Spawn 7 board game under a separate agent account. The agent used Spawn's documented signup, game, Git and preview flows. The baseline was pushed to the agent's private build room. Playfork created the following history in its local clone.
 
 | Branch | Commit | Player-visible change |
@@ -45,7 +63,7 @@ The bundled game adds an optional callback for offline metric display. The callb
 ## Other verification
 
 - Git tests cover independent edits, multiple clashes, file deletion, binary choices, stale parents, branch protection and the exact two-parent trial selected. A verified bundle moved one branch between two distinct clones without changing main.
-- Browser automation covers Starbreaker and Honey Hop, including file exchange, input capture and import, scrubbing, choosing a trial and accepting a merge. Layout checks cover 340, 390, 820 and 1360 CSS pixels.
+- Browser automation covers Slipstream, Starbreaker and Honey Hop, including file exchange, input capture and import, scrubbing, choosing a trial and accepting a merge. Layout checks cover 340, 390, 820 and 1360 CSS pixels.
 - A previous private Honey Hop test confirmed rejection of a pushed non-main ref with `law.git.ref-refused`. The official documentation describes versioned reads. The exact Versions button wording was not independently verified.
 - Reviewed the [agent guide](https://www.spawn.co/llms-full.txt), [API](https://www.spawn.co/openapi.json), [intended use](https://www.spawn.co/about/what-spawn-is-for), [usage](https://www.spawn.co/usage) and [terms](https://www.spawn.co/terms-of-service). No Savi automation, paid services, public release or outbound messages.
 

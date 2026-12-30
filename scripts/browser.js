@@ -8,11 +8,20 @@ import assert from 'node:assert/strict'
 
 const home = mkdtempSync(join(tmpdir(), 'playfork-browser-'))
 const port = process.env.TEST_PORT || '3417'
+const coast = process.argv.includes('--coast')
 const star = process.argv.includes('--starbreaker')
-const server = spawn(process.execPath, star ? ['src/server.js'] : ['src/server.js', '--honey'], {
-  env: { ...process.env, HOME: home, PORT: port },
-  stdio: ['ignore', 'pipe', 'inherit'],
-})
+const server = spawn(
+  process.execPath,
+  coast
+    ? ['src/server.js']
+    : star
+      ? ['src/server.js', '--starbreaker']
+      : ['src/server.js', '--honey'],
+  {
+    env: { ...process.env, HOME: home, PORT: port },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  },
+)
 let browser
 try {
   await Promise.race([
@@ -45,7 +54,44 @@ try {
     await p.setViewportSize({ width, height: 850 })
     assert.ok(await p.evaluate(() => document.body.scrollWidth <= innerWidth))
   }
-  if (star) {
+  if (coast) {
+    await p.setViewportSize({ width: 1280, height: 930 })
+    await p.reload()
+    await p.locator('.commit').filter({ hasText: 'nitro' }).click()
+    await p.getByRole('button', { name: 'Fork', exact: true }).click()
+    assert.equal(await p.locator('#from').inputValue(), 'nitro')
+    await p.click('#close')
+    await p.locator('.commit').filter({ hasText: 'main' }).click()
+    await p.getByRole('button', { name: 'Left', exact: true }).click()
+    await p.waitForFunction(() => document.querySelector('#version0')?.value === 'main')
+    await p.locator('.commit').filter({ hasText: 'rear-wing' }).click()
+    await p.getByRole('button', { name: 'Left', exact: true }).click()
+    await p.waitForFunction(() => document.querySelector('#version0')?.value === 'rear-wing')
+    await p.click('#play')
+    await p.keyboard.down('ArrowRight')
+    await p.waitForTimeout(250)
+    await p.keyboard.up('ArrowRight')
+    await p.click('#reset')
+    await p.click('#run')
+    await p.waitForSelector('#time')
+    await p.locator('#time').fill('4800')
+    assert.match(await p.locator('.readout').first().innerText(), /160/)
+    assert.match(await p.locator('.readout').last().innerText(), /250/)
+    await p.click('#merge')
+    await p.waitForSelector('.advice')
+    assert.equal(await p.locator('.tree > div > svg > path[stroke-dasharray]').count(), 2)
+    await p.click('#preview')
+    await p.waitForSelector('#accept')
+    assert.ok(await p.locator('#accept').isDisabled())
+    await p.click('#play')
+    await p.fill('#mergedName', 'turbo-wing')
+    await p.click('#accept')
+    await p.waitForSelector('#again')
+    assert.equal(await p.locator('.tree > div > svg > path[stroke-dasharray]').count(), 0)
+    assert.equal(await p.locator('.tree > div > svg > path').count(), 4)
+    await p.click('#again')
+    await p.waitForFunction(() => document.querySelector('#version1')?.value === 'turbo-wing')
+  } else if (star) {
     await p.setViewportSize({ width: 1360, height: 940 })
     await p.click('#exchange')
     const download = p.waitForEvent('download')

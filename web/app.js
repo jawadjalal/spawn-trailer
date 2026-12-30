@@ -1,3 +1,5 @@
+import { play as race } from '/race.js'
+import { graph } from '/graph.js'
 import { play as shooter } from '/space.js'
 import { bindReplay, replayBar, stopReplay } from '/replay.js'
 const steering = new Set()
@@ -23,7 +25,8 @@ window.addEventListener('keydown', steer)
 window.addEventListener('keyup', steer)
 window.addEventListener('blur', () => steering.clear())
 function spaceGame(canvas, kit) {
-  let game = shooter(canvas, kit),
+  const start = kit.type === 'slipstream' ? race : shooter
+  let game = start(canvas, kit),
     launch = false,
     aim = null
   const pressed = (a, b) => Number(steering.has(a) || steering.has(b))
@@ -35,7 +38,7 @@ function spaceGame(canvas, kit) {
   canvas.onpointerup = canvas.onpointercancel = () => (aim = null)
   return {
     reset() {
-      game = shooter(canvas, kit)
+      game = start(canvas, kit)
       launch = false
       aim = null
     },
@@ -209,7 +212,9 @@ function hop() {
 function setupControls() {
   if (frames[0]?.space && $('.hint'))
     $('.hint').innerHTML =
-      '<kbd>Space</kbd> Launch <kbd>WASD</kbd> Fly <kbd>Shift</kbd> Slow motion'
+      info.title === 'Slipstream'
+        ? '<kbd>Space</kbd> Race <kbd>←</kbd><kbd>→</kbd> Steer <kbd>Shift</kbd> Slow motion'
+        : '<kbd>Space</kbd> Launch <kbd>WASD</kbd> Fly <kbd>Shift</kbd> Slow motion'
   on('play', () => {
     stopReplay()
     if (frames[0]?.started) {
@@ -309,7 +314,7 @@ function mount(side, i) {
   const el = $('#stage' + i)
   if (!side.game) return native(el, side.sha, i)
   el.innerHTML = `<canvas width="960" height="600" aria-label="Play ${esc(side.name || 'merge')}"></canvas>${button('expand' + i, 'Full screen', 'maximize-2', 'icon')}`
-  const space = side.game.type === 'starbreaker'
+  const space = side.game.type
   if (space) {
     el.firstChild.width = 1280
     el.firstChild.height = 800
@@ -335,13 +340,14 @@ async function compare(left, right) {
   clear()
   $('#title').innerHTML = icon('gamepad-2') + '<span>' + esc(info.title) + '</span>'
   const linked = info.left.game && info.right.game
-  const canReplay = info.spawn || linked?.type === 'starbreaker'
+  const canReplay = info.spawn || linked?.type
   $('.local').innerHTML = '<span></span>' + (info.spawn ? 'Spawn preview' : 'Local game')
   document.title = info.title + ' · Playfork'
   root.innerHTML = `<div class="toolbar"><h1>Compare branches</h1><div class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge branches', 'git-merge', 'primary')}</div></div>
-    <section class="pair">${card(info.left, 0)}${card(info.right, 1)}</section>
+    <div id="graph"></div><section class="pair">${card(info.left, 0)}${card(info.right, 1)}</section>
     ${canReplay ? replayBar() : ''}
     ${linked ? controls(true) : '<div class="controls">' + button('windows', 'Play side by side', 'columns-2', 'primary') + button('refresh', 'Refresh', 'refresh-cw', 'icon') + '</div><div class="hint">Allow two preview windows in your browser.</div>'}`
+  showGraph()
   for (const [i, side] of [info.left, info.right].entries()) {
     mount(linked ? side : { ...side, game: null }, i)
     $('#version' + i).onchange = () =>
@@ -414,13 +420,17 @@ function modal(title, html) {
   drawIcons()
   dialog.showModal()
 }
-function branchDialog() {
-  const from = info.branches.includes('main') ? 'main' : info.left.name
+function branchDialog(source) {
+  const from = info.branches.includes(source)
+    ? source
+    : info.branches.includes('main')
+      ? 'main'
+      : info.left.name
   modal(
     'New branch',
     `<form id="create">
     <label>Start from<select id="from">${menu(from)}</select></label>
-    <label>Branch name<input id="name" placeholder="moon-flight" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-\\/]*" maxlength="75" autofocus></label>
+    <label>Branch name<input id="name" placeholder="try-something" required pattern="[a-zA-Z0-9][a-zA-Z0-9_.\\-\\/]*" maxlength="75" autofocus></label>
     <div class="stack" id="tune"></div>
     <p id="error"></p>
     ${button('createBtn', 'Create branch', 'git-branch', 'primary')}
@@ -515,17 +525,26 @@ function option(c, i) {
   return `<button class="option side${i} ${selected ? 'selected' : ''}" aria-pressed="${selected}" id="choice${c.id}-${i}">
   <div class="badge">${icon(selected ? 'check' : 'git-branch')}</div><span>${esc(c.labels[i])}<small>${pretty(side.name)} · ${esc(side.author)}</small></span></button>`
 }
+function showGraph(pending = false) {
+  graph(
+    $('#graph'),
+    info,
+    pending,
+    (left, right) => compare(left, right).catch((e) => toast(e.message)),
+    pending ? null : branchDialog,
+  )
+}
 function renderReview() {
   clear()
   const c = review.conflicts
   const reviewing = c.length && choices[0] === 1 ? info.right : info.left
-  const canReplay = info.spawn || reviewing.game?.type === 'starbreaker'
+  const canReplay = info.spawn || reviewing.game?.type
   const mergedNotes = candidate?.changes?.length ? candidate.changes : null
   root.innerHTML =
     button('back', 'Compare branches', 'arrow-left', 'plain back') +
     `
     <div class="toolbar"><h1>${candidate ? 'Play the merge' : c.length ? 'Resolve ' + c.length + ' clash' + (c.length > 1 ? 'es' : '') : 'Merge branches'}</h1></div>
-    <div class="review">
+    <div id="graph"></div><div class="review">
       <div><article class="card"><div class="row"><div class="badge">${icon(candidate ? 'git-merge' : 'git-branch')}</div><h3>${candidate ? 'Merged preview' : pretty(reviewing.name)}</h3></div>
       ${stage(0)}
       <div class="notes">${changes(mergedNotes || (candidate?.game ? [candidate.game.rainbow ? 'Leaves a rainbow trail' : '', candidate.game.shield ? 'Blocks the first hit with a bubble' : ''].filter(Boolean) : candidate ? [...new Set([...info.left.changes, ...info.right.changes])] : reviewing.changes))}</div></article>
@@ -547,6 +566,7 @@ function renderReview() {
       }
       ${canReplay && !candidate && c.length === 1 ? button('duel', 'Test both merges', 'split') : ''}
       </section></div>`
+  showGraph(true)
   if (candidate) $('#accept').disabled = true
   mount(candidate || reviewing, 0)
   if (candidate && $('#run')) $('#run').innerHTML = icon('repeat-2') + 'Replay inputs'
@@ -570,9 +590,11 @@ function renderReview() {
       const name = $('#mergedName').value
       await api('accept', { id: review.id, sha: candidate.sha, name })
       review = null
+      info = await api('compare', { left: info.left.name, right: name })
       clear()
-      root.innerHTML = `<div class="success"><h1>Branches merged</h1><article class="card"><div class="row"><div class="badge">${icon('git-merge')}</div><h3>${pretty(name)}</h3></div>${stage(0)}
+      root.innerHTML = `<div id="graph"></div><div class="success"><h1>Branches merged</h1><article class="card"><div class="row"><div class="badge">${icon('git-merge')}</div><h3>${pretty(name)}</h3></div>${stage(0)}
     <div class="notes">${changes(['Saved locally. Main is unchanged.'])}</div></article><div class="controls">${button('again', 'Compare with main', 'columns-2', 'primary')}</div></div>`
+      showGraph()
       mount(candidate, 0)
       drawIcons()
       on('again', () => compare(info.branches.includes('main') ? 'main' : info.left.name, name))
@@ -732,6 +754,7 @@ on('help', () =>
   modal(
     'Playfork',
     `<div class="stack">
+  <p>Select a branch on the graph to play it on either side or fork a new idea. Dotted lines show a proposed merge.</p>
   <p>Unofficial local workspace for Spawn games. Each branch has its own copy. Main stays untouched.</p>
   <h3>Bring a friend’s branch</h3><p>Use the arrows at the top to exchange a Git bundle. Both people need the same base history. Pick either branch name to switch versions.</p>
   <h3>Merge locally</h3><p>Choose a side for each clash. Preview the result and save it under a fresh name. No remote pushes.</p>

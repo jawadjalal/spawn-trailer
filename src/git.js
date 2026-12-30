@@ -16,6 +16,20 @@ import { controls, describeControls, tune } from './loadout.js'
 import { playerChanges } from './changes.js'
 import { field, recommend } from './advice.js'
 
+const coast = fileURLToPath(new URL('../games/slipstream', import.meta.url))
+export function slipstream(path, home) {
+  if (existsSync(join(path, '.git'))) return path
+  mkdirSync(path, { recursive: true })
+  git(path, 'init', '-b', 'main')
+  cpSync(coast, path, { recursive: true })
+  git(path, 'add', '--', 'loadout.js', 'board.js', 'slipstream.js')
+  git(path, 'commit', '-m', 'Race the coast')
+  const r = repository(path, home)
+  r.branch('main', 'rear-wing', { values: { wing: true, topSpeed: 160 }, author: 'Mia' })
+  r.branch('main', 'nitro', { values: { nitro: true, topSpeed: 250 }, author: 'Leo' })
+  return path
+}
+
 const star = fileURLToPath(new URL('../games/starbreaker', import.meta.url))
 export function starbreaker(path, home) {
   if (existsSync(join(path, '.git'))) return path
@@ -115,9 +129,11 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     ? readFileSync(join(dir, 'world.config.yaml'), 'utf8').match(
         /^name:\s*["']?([^"'\n]+)/m,
       )?.[1] || basename(dir)
-    : existsSync(join(dir, 'starbreaker.js'))
-      ? 'Starbreaker'
-      : 'Honey Hop'
+    : existsSync(join(dir, 'slipstream.js'))
+      ? 'Slipstream'
+      : existsSync(join(dir, 'starbreaker.js'))
+        ? 'Starbreaker'
+        : 'Honey Hop'
   const head = (name) => g('rev-parse', '--verify', 'refs/heads/' + checkName(name) + '^{commit}')
   const list = () =>
     g('for-each-ref', '--sort=-committerdate', '--format=%(refname:lstrip=2)', 'refs/heads')
@@ -140,14 +156,16 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     const specs = options(sha)
     if (specs.length) {
       const kit = Object.fromEntries(specs.map((s) => [s.key, JSON.parse(s.value)]))
+      const race = title === 'Slipstream'
+      const sampleDir = race ? coast : star
       if (
-        ['board.js', 'starbreaker.js'].every(
-          (file) => read(dir, sha, file) === readFileSync(join(star, file), 'utf8'),
+        ['board.js', race ? 'slipstream.js' : 'starbreaker.js'].every(
+          (file) => read(dir, sha, file) === readFileSync(join(sampleDir, file), 'utf8'),
         ) &&
-        tune(readFileSync(join(star, 'loadout.js'), 'utf8'), kit).text ===
+        tune(readFileSync(join(sampleDir, 'loadout.js'), 'utf8'), kit).text ===
           read(dir, sha, 'loadout.js')
       )
-        return { type: 'starbreaker', ...kit }
+        return { type: race ? 'slipstream' : 'starbreaker', ...kit }
       return null
     }
 
@@ -264,6 +282,30 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     }
     return dest
   }
+  // Only local branches. No remote URLs, absolute paths or commit bodies.
+  // Keep long histories bounded, but include every branch tip, even when old.
+  function history() {
+    const tips = new Map()
+    for (const row of g(
+      'for-each-ref',
+      '--format=%(objectname) %(refname:lstrip=2)',
+      'refs/heads',
+    ).split('\n')) {
+      const [sha, ref] = row.split(' ')
+      if (!tips.has(sha)) tips.set(sha, [])
+      tips.get(sha).push(ref)
+    }
+    const nodes = new Map()
+    for (const line of g('rev-list', '--parents', '--topo-order', '--max-count=160', '--branches')
+      .split('\n')
+      .reverse()) {
+      const [sha, ...parents] = line.split(' ')
+      nodes.set(sha, { sha, parents, refs: tips.get(sha) || [] })
+    }
+    for (const [sha, refs] of tips)
+      if (!nodes.has(sha)) nodes.set(sha, { sha, refs, parents: [], truncated: true })
+    return [...nodes.values()]
+  }
   function compare(left, right) {
     const a = head(left),
       b = head(right),
@@ -274,6 +316,7 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       right: describe(right, base),
       base,
       branches: list(),
+      history: history(),
       title,
       spawn,
     }

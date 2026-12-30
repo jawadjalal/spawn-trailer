@@ -1,3 +1,4 @@
+import { play as race } from '/race.js'
 import { play } from '/space.js'
 import { preset, parseTake } from '/take.js'
 const $ = (s) => document.querySelector(s)
@@ -23,7 +24,9 @@ async function simulate(kit, { events, duration }) {
     stats = [],
     held = new Set()
   let at = 0
-  const flight = play(canvas, kit, (values) => stats.push({ at, values }))
+  const flight = (kit.type === 'slipstream' ? race : play)(canvas, kit, (values) =>
+    stats.push({ at, values }),
+  )
   let cursor = 0,
     pos = null
   for (let tick = 0; tick <= duration * 0.06; tick++) {
@@ -268,7 +271,7 @@ export function bindReplay({ sides, title, modal, toast, api, busy }) {
       async () => {
         stopReplay()
         const saved = tape || preset(title)
-        const local = sides.every((s) => s.game?.type === 'starbreaker')
+        const local = sides.every((s) => s.game?.type)
         if (!local && stages.some((s) => !s.dataset.url))
           return toast('Wait for the game previews to load.')
         await new Promise((resolve) => setTimeout(resolve, 25))

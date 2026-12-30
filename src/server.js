@@ -6,7 +6,7 @@ import { resolve, join } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
-import { sample, repository, starbreaker } from './git.js'
+import { sample, repository, slipstream, starbreaker } from './git.js'
 import { consult } from './advice.js'
 import { room, snapshot, check, withPreview } from './spawn.js'
 
@@ -16,13 +16,17 @@ const address = '127.0.0.1:' + port
 const repo = repository(
   process.argv[2] === '--honey'
     ? sample(join(homedir(), '.playfork', 'honey-hop'))
-    : process.argv[2]
-      ? resolve(process.argv[2])
-      : starbreaker(join(homedir(), '.playfork', 'starbreaker-lab')),
+    : process.argv[2] === '--starbreaker'
+      ? starbreaker(join(homedir(), '.playfork', 'starbreaker-lab'))
+      : process.argv[2]
+        ? resolve(process.argv[2])
+        : slipstream(join(homedir(), '.playfork', 'slipstream')),
 )
 const files = {
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
+  '/race.js': 'games/slipstream/slipstream.js',
+  '/graph.js': 'web/graph.js',
   '/space.js': 'games/starbreaker/starbreaker.js',
   '/replay.js': 'web/replay.js',
   '/take.js': 'src/take.js',
@@ -66,10 +70,12 @@ async function api({
     const all = repo.list()
     left =
       left ||
+      (all.includes('rear-wing') ? 'rear-wing' : null) ||
       (all.includes('wingmen') ? 'wingmen' : null) ||
       (all.includes('rainbow-trail') ? 'rainbow-trail' : all.includes('main') ? 'main' : all[0])
     right =
       right ||
+      (all.includes('nitro') ? 'nitro' : null) ||
       (all.includes('ion-shield') ? 'ion-shield' : null) ||
       (all.includes('bubble-shield') ? 'bubble-shield' : all.find((v) => v !== left) || left)
     const data = repo.compare(left, right)

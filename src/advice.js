@@ -53,6 +53,13 @@ export function recommend(base, a, b) {
   if (Math.abs(l - r) < 0.001) return null
   const pick = l > r ? 0 : 1
   const losing = pick ? a : b
+  if (old?.key === 'topSpeed' && +field(pick ? b : a)?.value < +field(losing)?.value) {
+    return {
+      pick,
+      model: 'Local AI',
+      reason: 'The lower speed gives you more time to line up each ring.',
+    }
+  }
   if (old?.key === 'fireDelay' && +field(pick ? b : a)?.value < +field(losing)?.value) {
     return { pick, model: 'Local AI', reason: 'You can fire again sooner after a miss.' }
   }

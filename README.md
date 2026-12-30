@@ -2,26 +2,32 @@
 
 **Play your merge conflicts.** An unofficial, local Git tool for [Spawn](https://www.spawn.co/) game makers. Independent of Spawn. MIT licensed.
 
-Mia adds two wingmen. Leo adds a shield. They both change the gun. Keep both upgrades and fly the same route with each cannon before picking one.
+Two people tune the same car. Mia gives it a rear wing and caps it at 160 km/h. Leo adds nitro and pushes it to 250. **Race both builds, then try both speed limits with both upgrades installed.** Save the one that feels right.
 
-![Playfork testing rapid fire and heavy blasts on the same flight, then saving the merged ship](docs/playfork.gif)
+![Slipstream in Playfork, from split branches to a playable merge](docs/playfork.gif)
 
-## Fly it now
+## Race it now
 
-Install Node.js 22+ with npm and a recent Git. In this folder run
+With Node.js 22+, npm and a recent Git, run
 
 ```sh
 npm start
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000). The first start installs locked dependencies. **Starbreaker** is included. This mode runs the original game loop in your browser and creates a persistent Git repo in `~/.playfork/starbreaker-lab`. No account, model download or API key required.
+Open [127.0.0.1:3000](http://127.0.0.1:3000). First start installs the locked dependencies and makes a persistent local repo at `~/.playfork/slipstream`. The included game uses the same racing code as our Spawn test, with a local canvas in place of the Spawn runtime. No sign-in, key or model download.
 
-1. Press **Space** to launch both ships. Steer with **WASD** or arrows. Hold **Shift** for slow motion. Your ship fires automatically. Stay alive through three waves and the carrier.
-2. Click **Run same inputs**. Pause and drag the timeline to a near miss. Watch the hull and shield counters.
-3. Click **Merge branches → Test both merges**. Both ships now have drones and a shield. Only the cannon differs.
-4. Pick a cannon. **Replay inputs** or fly the merged build yourself. **Accept merge** saves that exact commit under a fresh name. Compare it with main.
+1. Press **Space** to race both cars. Steer with **A/D**, arrows or a drag. Grab rings and avoid the shoulders. Hold **Shift** to slow down.
+2. Choose **Run same inputs** and scrub to a gate. Look at the distance, speed and rings for each car.
+3. Open **Merge branches → Test both merges**. Both cars have the wing and nitro. Only the speed limit differs.
+4. Choose a setup, play the result and **Accept merge**. A new branch keeps that exact commit. Compare it with main.
 
-Use **New branch** to try your own setup. Or run `npm start -- --honey` for a second game with shared tap controls, Honey Hop.
+### Read the graph
+
+Follow the lines from left to right. Select a branch to put it on the **Left** or **Right**, or **Fork** it. A dotted join shows what you're about to merge. It becomes solid when the new branch exists. Each join comes from actual Git parent IDs.
+
+The graph groups branches sharing a commit and condenses straight stretches into commit counts. It loads up to 160 recent commits plus all local branch tips. Older tips may appear detached. Hover over a node for its ID. Scroll for more history. The branch selectors also work on small screens.
+
+Try `npm start -- --starbreaker` for a space shooter or `npm start -- --honey` for a one-button game.
 
 ## Open a real Spawn game
 
@@ -44,6 +50,20 @@ The **Spawn preview** indicator means Playfork uses the CLI for this clone. Each
 | Merge branches | Git combines independent edits. Choose a side for each clash. For one clash, **Test both merges** builds and plays both possible outcomes. |
 | Preview merge | Playfork creates a two-parent commit without moving a branch. Spawn candidates must pass the CLI compile check. You can revise the choices and play again. |
 | Accept merge | A new local branch points to the reviewed commit. Saving stops if a parent moved or the name is taken. Main and both input branches stay put. |
+
+### Run Slipstream on Spawn
+
+Use a fresh **unpublished** game you control. Our test started with Spawn's 3D starter. Keep the platform configuration and agent instructions in the private clone. In an isolated branch, replace the starter gameplay components with the three original files in [games/slipstream](games/slipstream). Set `world.yml` to `tools: []` and use this `you.yml`
+
+```yaml
+you:
+  per: player
+  board: {}
+```
+
+Remove unused starter scripts and entities from that branch. Commit the baseline and run `spawn preview --check`. Start Playfork on that clone, then create both branches from the same baseline. **Rear wing** and **Nitro** are independent. Pick a different top speed on each branch to make a clash.
+
+Slipstream projects a 3D road, scenery and car mesh into a canvas texture with a chase camera. It uses its own driving model. The Spawn adapter handles input, timing and display. See [the private playtest results](docs/verification.md).
 
 **Try Starbreaker in Spawn.** Start from a fresh Spawn 7 board game you control. In a separate branch, copy the three files in [games/starbreaker](games/starbreaker) to the root alongside your own world configuration. Use the board component as the entry point. Commit those files, check the preview and start Playfork on that clone. Create both variants from the *same* committed game. The repository includes only original game source. Obtain the engine, world configuration and starter from Spawn.
 
@@ -101,7 +121,7 @@ For other games, include a line like `Player: You can jump again in midair` in t
 
 ## What makes the suggestion
 
-The [local classifier](src/advice.js) learns from twelve synthetic, hand-labeled examples. It favors smaller tuning changes, retaining features and avoiding unfinished edits. It gives a short reason or abstains on ties. It does not see the playtest results. Judge the feel yourself.
+The [local classifier](src/advice.js) learns from twelve synthetic, hand-labeled examples. It favors smaller tuning changes, retaining features and avoiding unfinished edits. The explanation comes from short templates for recognized mechanics. The model abstains on ties. It does not see the playtest results. Judge the feel yourself.
 
 Optionally set `PLAYFORK_MODEL` to an already installed local Ollama model. Playfork sends up to 2,500 characters each from the base and both sides of a conflict to `127.0.0.1:11434`. A failed request falls back to the classifier.
 

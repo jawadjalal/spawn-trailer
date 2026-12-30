@@ -896,3 +896,111 @@ details p {
 #takeError {
   color: #ffa0b0;
 }
+
+/* The graph scrolls independently on narrow screens and long histories. */
+main {
+  padding-top: 24px;
+}
+.toolbar {
+  margin-bottom: 16px;
+}
+.tree {
+  width: 100%;
+  overflow: auto;
+  max-height: 230px;
+  margin: 0 0 20px;
+  background:
+    radial-gradient(#2a2f3e 1px, transparent 1px) 0 0/14px 14px,
+    #12151e;
+  border: 1px solid #303443;
+  border-radius: 18px;
+}
+.tree > div > svg > path {
+  stroke-width: 3.5px;
+  fill: none;
+}
+.tree > div > svg > path[pathLength] {
+  stroke-dasharray: 1;
+  animation: extend 0.65s ease-out both;
+}
+@keyframes extend {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tree > div > svg > path[pathLength] {
+    animation: none;
+  }
+}
+.tree .commit,
+.tree small,
+.refMenu {
+  position: absolute;
+  translate: -50% -50%;
+  background: #1c212d;
+}
+.tree .commit {
+  max-width: 185px;
+  height: 39px;
+  color: var(--lane);
+  border-color: var(--lane);
+  border-radius: 24px;
+  box-shadow: 0 0 0 5px #13161f;
+  opacity: 1;
+}
+.commit b,
+.refMenu strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.commit svg {
+  width: 18px;
+  flex-shrink: 0;
+}
+.tree .commit:hover {
+  background: #35394a;
+}
+.tree small {
+  padding: 3px 6px;
+  border-radius: 6px;
+  color: var(--gray);
+}
+.refMenu {
+  display: grid;
+  grid-template-columns: minmax(50px, 1fr) auto auto;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  width: 221px;
+  max-height: 78px;
+  overflow: auto;
+  border: 1px solid #646c84;
+  border-radius: 12px;
+  font-size: 13px;
+  z-index: 2;
+}
+.refMenu button {
+  font-size: 13px;
+  height: 28px;
+  padding: 0 7px;
+  background: #313849;
+}
+.refMenu button:hover {
+  background: #525973;
+}
+.success {
+  padding-top: 0;
+  margin-top: 0;
+}
+.refMenu.canFork {
+  width: 258px;
+  grid-template-columns: minmax(50px, 1fr) repeat(3, auto);
+}
+.refMenu.canFork button:last-child {
+  color: var(--accent);
+}
