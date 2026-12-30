@@ -25,6 +25,7 @@ const repo = repository(
 )
 const people = team(repo, process.env.PLAYFORK_TEAM)
 const files = {
+  '/inspect.js': 'web/inspect.js',
   '/workspace.js': 'web/workspace.js',
   '/': 'web/index.html',
   '/app.js': 'web/app.js',

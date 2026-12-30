@@ -14,6 +14,7 @@ import { resolve, join, basename } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 import { controls, describeControls, tune } from './loadout.js'
+import { settingsDiff, flightSettings } from './differences.js'
 import { playerChanges } from './changes.js'
 import { field, recommend } from './advice.js'
 
@@ -199,14 +200,13 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       return null
     }
   }
-  function describe(name, base) {
-    const sha = head(name),
-      game = preview(sha)
+  function describe(name, sha, base, baseline, original) {
+    const game = preview(sha)
     const specs = options(sha)
-    let changes = describeControls(specs, options(base))
-    const original = preview(base)
+    let changes = describeControls(specs, baseline),
+      extra = []
     if (game && original && !game.type) changes = notes(game, original)
-    else if (base !== sha && !changes.length) {
+    else if (base !== sha) {
       const messages = g('log', '--no-merges', '-16', '--format=%B', base + '..' + sha)
       const diff = g(
         'diff',
@@ -220,12 +220,19 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
         '*.ts',
         '*.yaml',
         '*.yml',
+        ...(specs.length ? [':(exclude)loadout.js'] : []),
       )
-      changes = playerChanges(diff, messages)
-      if (!changes.length)
-        changes = g('log', '--no-merges', '-3', '--format=%s', base + '..' + sha)
-          .split('\n')
-          .filter(Boolean)
+      const descriptions = playerChanges(diff, messages)
+      extra = descriptions.filter((label) => !changes.includes(label))
+      // A map, sprite or sound can change without any source diff. Keep
+      // those commit subjects, skipping commits already covered by settings.
+      if (!descriptions.length) {
+        const paths = specs.length ? ['.', ':(exclude)loadout.js'] : ['.']
+        if (diff.trim() || g('diff', '--name-only', base, sha, '--', ...paths))
+          extra = g('log', '--no-merges', '-3', '--format=%s', base + '..' + sha, '--', ...paths)
+            .split('\n')
+            .filter((subject) => subject && !changes.includes(subject))
+      }
     }
     return {
       name,
@@ -233,7 +240,8 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       game,
       controls: specs,
       author: g('show', '-s', '--format=%an', sha),
-      changes,
+      extra,
+      changes: [...changes, ...extra],
       path: existsSync(join(folder(name), '.git')) ? folder(name) : null,
     }
   }
@@ -335,9 +343,19 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       b = head(right),
       base = g('merge-base', a, b)
     // An ancestor compared with its descendant is also a useful baseline.
+    const baseline = options(base),
+      original = preview(base)
+    const first = describe(left, a, base, baseline, original),
+      second = describe(right, b, base, baseline, original)
+    const specs = (side) => (side.controls.length ? side.controls : flightSettings(side.game))
     return {
-      left: describe(left, base),
-      right: describe(right, base),
+      left: first,
+      right: second,
+      differences: settingsDiff(
+        baseline.length ? baseline : flightSettings(original),
+        specs(first),
+        specs(second),
+      ),
       base,
       branches: list(),
       history: history(),

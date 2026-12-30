@@ -11,7 +11,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "check": "node --check web/workspace.js && node --check src/team.js && node --check web/graph.js && node --check games/slipstream/slipstream.js && node --check web/app.js && node --check web/replay.js && node --check src/server.js && node --check scripts/playtest.js",
+    "check": "node --check web/inspect.js && node --check src/differences.js && node --check web/workspace.js && node --check src/team.js && node --check web/graph.js && node --check games/slipstream/slipstream.js && node --check web/app.js && node --check web/replay.js && node --check src/server.js && node --check scripts/playtest.js",
     "prestart": "node src/install.js",
     "browser": "node scripts/browser.js --coast && node scripts/browser.js --starbreaker && node scripts/browser.js && node scripts/collaborators.js",
     "playtest": "node scripts/playtest.js"

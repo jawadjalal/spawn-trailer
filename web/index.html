@@ -18,11 +18,12 @@
           /></svg
         >Playfork
       </button>
-      <span class="slash">/</span>
-      <div id="title"></div>
+      <button id="commands" aria-label="Find commands or branches" title="Commands">
+        <span id="title"></span><kbd>Ctrl K</kbd>
+      </button>
       <div class="spacer"></div>
       <button id="people" aria-label="Collaborators">
-        <span id="faces"></span><span>Collaborators</span><i data-lucide="chevron-down"></i>
+        <span id="faces"></span><span>Team</span><i data-lucide="chevron-down"></i>
       </button>
       <button id="exchange" title="Exchange Git bundles" aria-label="Exchange branches">
         <i data-lucide="arrow-right-left"></i><span>Exchange</span>
@@ -34,6 +35,7 @@
   </header>
   <aside id="rail"></aside>
   <main><p class="empty muted" role="status">Reading branches…</p></main>
+  <footer id="status"></footer>
   <dialog></dialog>
   <div id="toast" role="status"></div>
   <script src="/icons.js"></script>

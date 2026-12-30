@@ -156,10 +156,9 @@ function changes(items) {
     .join('')
 }
 function card(side, i) {
-  const letter = i ? 'B' : 'A'
   return `<article class="card side${i}">
     <div class="row">
-      <label class="branch"><b class="letter">${letter}</b><span>${esc(side.name)}</span>${icon('chevron-down')}
+      <label class="branch">${icon('git-branch')}<span>${esc(side.name)}</span>${icon('chevron-down')}
       <select aria-label="${i ? 'Right' : 'Left'} branch" id="version${i}">${menu(side.name)}</select></label>
       <div class="author">${avatar(side.author)}<span>${esc(side.author)}</span></div>
       ${side.path ? button('path' + i, 'Copy worktree path', 'folder', 'icon') : ''}
@@ -167,13 +166,56 @@ function card(side, i) {
     ${stage(i)}
   </article>`
 }
+function rowIcon(key) {
+  return (
+    {
+      wing: 'feather',
+      nitro: 'zap',
+      topSpeed: 'gauge',
+      lift: 'arrow-up-from-line',
+      rainbow: 'rainbow',
+      shield: 'shield',
+      fireDelay: 'crosshair',
+      barrier: 'shield',
+      drones: 'rocket',
+    }[key] || 'sliders-horizontal'
+  )
+}
 function summary(side, i) {
+  const rows = info.differences
+  const lines = rows
+    .map((row) => {
+      const value = row.values[i] ?? (row.before ? 'Removed' : 'Not present')
+      const changed = row.changed[i]
+      const delta = row.deltas[i]
+      return `<div class="difference ${row.kind} ${changed ? 'edited' : 'original'}">
+      <span class="attribute">${icon(rowIcon(row.key))}${esc(row.title)}</span>
+      <span class="result">${changed && row.before && row.deltas.length ? '<s>' + esc(row.before) + '</s> ' + icon('arrow-right') : ''}
+      <span>${esc(value)}</span>${delta ? '<b>' + (delta > 0 ? '+' : '−') + Math.abs(delta) + '</b>' : ''}</span>
+      <span class="state">${row.kind === 'conflict' ? icon('triangle-alert') + 'Conflict' : row.kind === 'shared' ? 'Both' : changed ? icon('plus') + 'Changed' : 'Unchanged'}</span>
+    </div>`
+    })
+    .join('')
+  const extra = side.note ? [side.note] : rows.length ? (side.extra ?? []) : side.changes
   return `<section class="changeList side${i}">
    <div class="branchMeta">${icon('git-branch')}<strong>${esc(side.name)}</strong><code>${side.sha.slice(0, 7)}</code>
     ${!side.game ? button('note' + i, 'Edit playtest note', 'pencil', 'icon') : ''}
     <button data-review="${i}" class="icon" aria-label="Review ${esc(side.name)}" title="Add review">${icon('message-square-plus')}</button></div>
-   ${changes(side.changes.length ? side.changes : ['Original gameplay'])}
- </section>`
+   ${lines}${extra.length ? '<div class="notes">' + changes(extra) + '</div>' : !rows.length ? '<div class="notes muted">No player changes from the base</div>' : ''}
+  </section>`
+}
+function changePane() {
+  const rows = info.differences
+  const conflicts = rows.filter((r) => r.kind === 'conflict').length
+  const count = rows.filter((r) => r.kind !== 'shared').length
+  const both = rows.length - count
+  const baseName = info.history.find((n) => n.sha === info.base)?.refs?.[0]
+  return `<section class="delta">
+  <div class="compareHeading"><h2>Gameplay</h2>${rows.length ? `<span class="tally">${count} difference${count === 1 ? '' : 's'}${both ? ' · ' + both + ' shared' : ''}</span>` : ''}
+  ${conflicts ? `<button id="conflicts" aria-pressed="false" title="Show only conflicting settings">${icon('triangle-alert')}${conflicts} conflict${conflicts === 1 ? '' : 's'}</button>` : ''}
+  <span class="spacer"></span><button id="baseLink" class="plain" title="Open history">${icon('git-commit-horizontal')} Base ${baseName ? esc(baseName) : ''} <code>${info.base.slice(0, 7)}</code></button></div>
+  <div class="summary">${summary(info.left, 0)}${summary(info.right, 1)}</div>
+  </section>`
 }
 function controls(both) {
   return `<div class="controls">${button('play', both ? 'Play both' : 'Play merge', 'play', 'primary')}${button('reset', 'Restart', 'rotate-ccw', 'icon')}</div>
@@ -187,6 +229,7 @@ function clear() {
   root.innerHTML = ''
   document.body.classList.remove('open')
   document.onpointerdown = document.onkeydown = null
+  $('#commands').onclick = null
   toast('')
 }
 let lastTime = 0
@@ -221,6 +264,7 @@ function updatePlay() {
           : candidate
             ? 'Play merge'
             : 'Play branch')
+  play.setAttribute('aria-label', play.textContent.trim())
   $('.showcase')?.classList.toggle('running', playing)
   drawIcons()
 }
@@ -370,18 +414,21 @@ async function compare(left, right) {
   review = candidate = null
   for (const s of [info.left, info.right]) {
     const note = localStorage.getItem('playfork:' + info.base + ':' + s.sha)
-    if (note) s.changes = [note]
+    if (note) {
+      s.note = note
+      s.changes = [note]
+    }
   }
   clear()
-  $('#title').innerHTML = icon('gamepad-2') + '<span>' + esc(info.title) + '</span>'
+  $('#title').innerHTML = icon('search') + '<span>' + esc(info.title) + '</span>'
   const linked = info.left.game && info.right.game
   const canReplay = info.spawn || linked?.type
   document.body.className = 'comparing'
   document.title = info.title + ' · Playfork'
 
   root.innerHTML = `<div class="topbar">
-  <div id="tabs"><button id="compareTab" class="active">${icon('columns-2')}Compare</button><button id="historyTab">${icon('history')}History</button><button id="reviewsTab">${icon('message-square')}Reviews</button></div>
-  <div id="topActions" class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge branches', 'git-merge', 'primary')}</div></div>
+  <div id="tabs"><button id="compareTab" class="active">${icon('git-compare')}Compare</button><button id="historyTab">${icon('history')}History</button><button id="reviewsTab">${icon('message-square')}Reviews</button></div>
+  <div id="topActions" class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge', 'git-merge', 'primary')}</div></div>
   <div id="pane" hidden></div>
   <div id="compareView">
    <div class="showcase">
@@ -390,15 +437,36 @@ async function compare(left, right) {
     ${canReplay ? replayBar() : ''}
     ${linked ? controls(true) : '<div class="controls">' + button('windows', 'Play side by side', 'columns-2', 'primary') + button('refresh', 'Refresh', 'refresh-cw', 'icon') + '</div><div class="hint">Allow two private preview windows.</div>'}
    </div>
-   <div class="sectionTitle"><h2>Changes</h2><span class="base">${icon('git-commit-horizontal')} ${info.base.slice(0, 7)}</span></div>
-   <div class="summary">${summary(info.left, 0)}${summary(info.right, 1)}</div>
+   ${changePane()}
   </div>`
+  $('.summary').style.setProperty('--rows', info.differences.length + 2)
   $('.controls').insertAdjacentHTML(
     'beforeend',
-    `<span class="spacer"></span>${button('switchSides', 'Swap sides', 'arrow-left-right', 'icon')}${button('viewMode', 'Overlay comparison', 'split-square-horizontal', 'icon')}`,
+    `<span class="spacer"></span><output id="pixelCount"></output><button id="inspect" aria-pressed="false" title="Dim matching pixels in both versions" aria-label="Highlight visual differences">${icon('scan')}<span>Highlight differences</span></button>${button('switchSides', 'Swap sides', 'arrow-left-right', 'icon')}${button('viewMode', 'Overlay comparison', 'split-square-horizontal', 'icon')}`,
   )
   for (const b of root.querySelectorAll('button.icon')) b.title = b.getAttribute('aria-label')
   workspace({ api, compare, modal, toast, busy, branchDialog, info })
+  $('#baseLink').onclick = () => {
+    const target = info.history
+      .slice()
+      .reverse()
+      .findIndex((commit) => commit.sha === info.base)
+    $('#historyTab').click()
+    const event = document.querySelector('[data-fork="' + target + '"]')?.closest('.event')
+    event?.classList.add('selected')
+    event?.scrollIntoView({ block: 'nearest' })
+  }
+  $('#commands kbd').textContent = /Mac/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'
+  $('#status').innerHTML =
+    '<span>' +
+    icon(info.spawn ? 'gamepad-2' : 'hard-drive') +
+    (info.spawn ? 'Spawn preview' : 'Local repository') +
+    '</span><span>' +
+    icon('git-branch') +
+    info.branches.length +
+    ' branches</span><span class="spacer"></span><span>' +
+    icon('lock-keyhole') +
+    'Main protected</span>'
   for (const [i, side] of [info.left, info.right].entries()) {
     mount(side, i)
     $('#version' + i).onchange = () =>
@@ -576,6 +644,16 @@ function branchDialog(source) {
     })
   }
 }
+function baseSetting(title) {
+  const matching = info.differences.filter((r) => r.kind === 'conflict' && r.title === title)
+  return matching.length === 1 && matching[0].before
+    ? '<div class="before">' +
+        icon('git-commit-horizontal') +
+        'Original · ' +
+        esc(matching[0].before) +
+        '</div>'
+    : ''
+}
 function option(c, i) {
   const side = i ? info.right : info.left,
     selected = choices[c.id] === i
@@ -601,7 +679,7 @@ function renderReview() {
   root.innerHTML =
     button('back', 'Compare branches', 'arrow-left', 'plain back') +
     `
-    <div class="toolbar"><h1>${candidate ? 'Play the merge' : c.length ? 'Resolve ' + c.length + ' clash' + (c.length > 1 ? 'es' : '') : 'Merge branches'}</h1></div>
+    <div class="toolbar"><h1>${candidate ? 'Play the merge' : c.length ? 'Resolve ' + c.length + ' conflict' + (c.length > 1 ? 's' : '') : 'Merge branches'}</h1></div>
     <div id="graph"></div><div class="review">
       <div><article class="card"><div class="row"><div class="badge">${icon(candidate ? 'git-merge' : 'git-branch')}</div><h3>${candidate ? 'Merged preview' : pretty(reviewing.name)}</h3></div>
       ${stage(0)}
@@ -613,7 +691,7 @@ function renderReview() {
         .map(
           (
             clash,
-          ) => `<div class="choices"><h3>${esc(clash.title)}</h3>${option(clash, 0)}${option(clash, 1)}
+          ) => `<div class="choices"><h3>${esc(clash.title)}</h3>${baseSetting(clash.title)}${option(clash, 0)}${option(clash, 1)}
         ${clash.advice ? `<div class="advice"><strong>${icon('sparkles')}${esc(clash.advice.model)} pick · ${esc(clash.labels[clash.advice.pick].slice(0, 32))}</strong>${esc(clash.advice.reason)}</div>` : ''}</div>`,
         )
         .join('<hr>')}

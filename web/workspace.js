@@ -1,3 +1,4 @@
+import { inspection } from '/inspect.js'
 import { graph, recent } from '/graph.js'
 import { reviewTake, reproduce, pauseReplay } from '/replay.js'
 const $ = (s) => document.querySelector(s)
@@ -24,24 +25,14 @@ const when = (t) => {
           : Math.floor(n / 1440) + 'd'
 }
 export function avatar(name) {
-  const i = [...name].reduce((a, c) => a + c.codePointAt(0), 0) % 5
-  if (name !== 'Mia' && name !== 'Leo')
-    return (
-      '<span class="initial tone' +
-      i +
-      '">' +
-      esc(name.trim().slice(0, 1).toUpperCase()) +
-      '</span>'
-    )
-  const a = name === 'Mia'
-  return `<svg class="portrait" aria-hidden="true" viewBox="0 0 40 40">
-  <rect width="40" height="40" fill="${a ? '#f2c8a2' : '#baced4'}"/>
-  <path fill="#372529" d="${a ? 'M4 34Q2 4 19 3Q39 0 36 34Z' : 'M9 20Q2 7 13 7Q20 -1 31 6Q38 11 31 24Z'}"/>
-  <path d="M4 42Q6 31 19 30Q33 29 37 42" fill="${a ? '#893f38' : '#364166'}"/>
-  <path fill="${a ? '#e69973' : '#c7815e'}" d="M16 24H25V32Q21 38 16 32Z"/>
-  <ellipse cx="21" cy="19" rx="10.6" ry="12.4" fill="${a ? '#ffca9c' : '#e6ae87'}"/>
-  <path fill="#372529" d="${a ? 'M8 21Q8 2 22 5Q34 7 32 20L27 15L24 10Q17 20 8 21' : 'M9 21Q5 11 15 6L26 4Q36 10 31 21L28 13Q17 18 13 14Z'}"/>
-  <g fill="none" stroke="#342529" stroke-width="1.35" stroke-linecap="round"><path d="M17 20v1m9-1v1m-6 5q2 2 5-.5"/>${a ? '' : '<circle cx="17" cy="21" r="4"/><circle cx="26" cy="21" r="4"/>'}</g></svg>`
+  const tone = [...name].reduce((a, c) => a + c.codePointAt(0), 0) % 5
+  return (
+    '<span class="initial tone' +
+    tone +
+    '" aria-hidden="true">' +
+    esc(name.trim().slice(0, 1).toUpperCase()) +
+    '</span>'
+  )
 }
 export function workspace({ api, compare, modal, toast, busy, branchDialog, info }) {
   const nodes = info.history.slice().reverse()
@@ -72,7 +63,7 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
   }
   const rail = $('#rail')
   $('#faces').innerHTML = authors.slice(0, 3).map(avatar).join('') || icon('users')
-  rail.innerHTML = `<section class="railTop"><div class="railLabel">Branches<button id="addBranch" class="icon" aria-label="New branch" title="New branch">${icon('plus')}</button></div>
+  rail.innerHTML = `<section class="railTop"><div class="railLabel">Branches<span class="railTools"><button class="icon" id="reload" aria-label="Refresh branches" title="Refresh branches">${icon('refresh-cw')}</button><button id="addBranch" class="icon" aria-label="New branch" title="New branch">${icon('plus')}</button></span></div>
     <label class="find">${icon('search')}<input id="query" type="search" autocomplete="off" placeholder="Find branch…" aria-label="Find branch"><kbd>/</kbd></label>
     <div id="branches"></div></section>
     <section class="contrib"><div class="railLabel">Contributors <small>${authors.length}</small></div>
@@ -87,8 +78,16 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
         (n, i) =>
           `<button data-recent="${i}" title="${esc(n.subject || n.sha)}"><span>${esc(n.subject || n.sha.slice(0, 7))}</span><small>${esc(n.author || fallback)} · ${when(n.time)}</small></button>`,
       )
-      .join('')}</div></div></section>
-    <div class="local">${icon(info.spawn ? 'gamepad-2' : 'hard-drive')} ${info.spawn ? 'Spawn preview' : 'Local repository'}<button class="icon" id="reload" aria-label="Refresh branches" title="Refresh branches">${icon('refresh-cw')}</button></div>`
+      .join('')}</div></div></section>`
+  for (const head of rail.querySelectorAll('.railLabel:not(button)')) {
+    const label = document.createElement('button')
+    label.className = 'disclosure'
+    label.setAttribute('aria-expanded', 'true')
+    label.innerHTML = icon('chevron-down') + esc(head.firstChild.textContent)
+    head.firstChild.replaceWith(label)
+    label.onclick = () =>
+      label.setAttribute('aria-expanded', !head.parentElement.classList.toggle('folded'))
+  }
   const search = $('#query')
   let filter = null
   function render() {
@@ -135,7 +134,13 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
     branchDialog()
   }
   $('#reload').onclick = back
-  $('#drawer').onclick = () => document.body.classList.toggle('open')
+  const narrow = () => matchMedia('(max-width:970px)').matches
+  const collapsed = localStorage.getItem('playfork:collapsed') === 'true'
+  document.body.classList.toggle('compact', collapsed)
+  $('#drawer').onclick = () => {
+    if (narrow()) document.body.classList.toggle('open')
+    else localStorage.setItem('playfork:collapsed', document.body.classList.toggle('compact'))
+  }
   document.onpointerdown = (e) => {
     if (!e.target.closest('#rail,#drawer')) document.body.classList.remove('open')
     if (!e.target.closest('.branchLine')) $('.place')?.remove()
@@ -450,17 +455,95 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
   for (const b of document.querySelectorAll('[data-review]'))
     b.onclick = () => reviewForm(Number(b.dataset.review))
   $('#switchSides').onclick = () => select(info.right.name, info.left.name)
-  $('#viewMode').onclick = () => {
-    const wipe = work.classList.toggle('wipe')
-    $('#viewMode').setAttribute('aria-pressed', wipe)
-    $('#wipeRange').hidden = !wipe
+  inspection(work, toast)
+  $('#conflicts')?.addEventListener('click', (e) => {
+    const filtered = work.classList.toggle('conflictsOnly')
+    e.currentTarget.setAttribute('aria-pressed', filtered)
+  })
+  $('#commands').onclick = () => {
+    const actions = [
+      ['Compare branches', 'compareTab'],
+      ['View history', 'historyTab'],
+      ['Open reviews', 'reviewsTab'],
+      ['New branch', 'branch'],
+      ['Merge branches', 'merge'],
+      ['Collaborators', 'people'],
+      ['Exchange branches', 'exchange'],
+      ['Swap sides', 'switchSides'],
+      ['Highlight visual differences', 'inspect'],
+      ['Overlay versions', 'viewMode'],
+      ['Run same inputs', 'run'],
+      ['Record inputs', 'record'],
+      ['Refresh branches', 'reload'],
+      ['Toggle sidebar', 'drawer'],
+    ].filter(([, id]) => $('#' + id) && !$('#' + id).disabled)
+    const entries = actions.map(([label, id]) => ({
+      label,
+      action: () => {
+        if (['switchSides', 'viewMode', 'run', 'record', 'inspect'].includes(id)) show('compareTab')
+        $('#' + id).click()
+      },
+    }))
+    for (const r of refs)
+      for (const side of [0, 1])
+        entries.push({
+          label: 'Compare on ' + (side ? 'right' : 'left') + ' · ' + r.name,
+          action: () => choose(r.name, side),
+        })
+    modal(
+      'Commands',
+      '<input id="commandInput" autofocus autocomplete="off" placeholder="Find a command or branch…" aria-label="Find command"><div id="results"></div>',
+    )
+    const input = $('#commandInput'),
+      list = $('#results')
+    let index = 0,
+      matches = []
+    function highlight() {
+      for (const [i, b] of [...list.children].entries()) b.classList.toggle('current', i === index)
+      list.children[index]?.scrollIntoView({ block: 'nearest' })
+    }
+    function run(i) {
+      if (matches[i]) {
+        $('dialog').close()
+        matches[i].action()
+      }
+    }
+    input.oninput = () => {
+      matches = entries.filter((e) =>
+        e.label.toLowerCase().includes(input.value.trim().toLowerCase()),
+      )
+      index = 0
+      list.innerHTML =
+        matches.map((e) => '<button>' + esc(e.label) + '</button>').join('') || '<p>No matches</p>'
+      for (const [i, b] of [...list.children].entries()) b.onclick = () => run(i)
+      highlight()
+    }
+    input.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        run(index)
+      }
+      if (['ArrowDown', 'ArrowUp'].includes(e.key) && matches.length) {
+        e.preventDefault()
+        index = (index + matches.length + (e.key === 'ArrowDown' ? 1 : -1)) % matches.length
+        highlight()
+      }
+    }
+    input.oninput()
   }
-  $('#wipeRange').oninput = (e) => work.style.setProperty('--cut', e.target.value + '%')
   document.onkeydown = (e) => {
     if ($('dialog').open || ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      $('#commands').click()
+      return
+    }
     if (e.key === '/') {
       e.preventDefault()
-      document.body.classList.add('open')
+      if (narrow()) document.body.classList.add('open')
+      else document.body.classList.remove('compact')
+      const group = search.closest('.railTop')
+      if (group.classList.contains('folded')) group.querySelector('.disclosure').click()
       search.focus()
     }
     if (e.key === 'Escape') document.body.classList.remove('open')

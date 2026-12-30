@@ -18,14 +18,22 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000). First start installs the locked de
 
 1. Press **Space** to race both cars. Steer with **A/D**, arrows or a drag. Grab rings and avoid the shoulders. Hold **Shift** to slow down.
 2. Choose **Run same inputs** and scrub to a gate. Look at the distance, speed and rings for each car.
-3. Open **Merge branches → Test both merges**. Both cars have the wing and nitro. Only the speed limit differs.
+3. Open **Merge → Test both merges**. Both cars have the wing and nitro. Only the speed limit differs.
 4. Choose a setup, play the result and **Accept merge**. A new branch keeps that exact commit. Compare it with main.
+
+### See where two versions diverge
+
+**Gameplay** lines up the same setting under both games. Each side starts from the last shared commit. A car that went from 190 to 160 km/h shows −30, while the other shows +60. Select the amber conflict count to isolate settings where the two authors made different choices. **Merge** also checks Git conflicts in code and files that have no gameplay labels.
+
+**Highlight differences** dims matching pixels in both pictures. Try it before the race to spot the wing and exhaust. The comparison runs in your browser and filters out small variations. Animation and camera motion can still light up.
+
+**Run same inputs** plots the counters both games report. Pick a counter and drag across the plot to pause both versions at once. The gap shows how far apart the readings are at that instant. Leave a review with the controls attached so a teammate can replay the same moment.
 
 ### Find a branch
 
-Type **/** to search by branch or latest author. Select a contributor to filter, then select again to clear. Choose where a branch plays with **Left** or **Right**. The swap icon flips the pair. Drag the **Overlay comparison** slider to compare the same view across two builds. Switch to the overlay before running a playtest to scrub both versions together.
+Open the command menu with **Ctrl K** or **⌘ K** to switch branches or start an action. Type **/** to search by branch or latest author. Select a contributor to filter, then select again to clear. Choose where a branch plays with **Left** or **Right**. The swap icon flips the pair. Drag the **Overlay comparison** slider to compare the same view across two builds. Switch to the overlay before running a playtest to scrub both versions together.
 
-Want only the wing? Next to the branch under **Changes**, use the arrow to **Copy settings**. Select the wing and **Fork and compare**. You get a new branch based on the other car with only that setting transferred. This works for compatible annotated settings. Use Merge for code and file changes.
+Want only the wing? Next to the branch under **Gameplay**, use the arrow to **Copy settings**. Select the wing and **Fork and compare**. You get a new branch based on the other car with only that setting transferred. This works for compatible annotated settings. Use Merge for code and file changes.
 
 Use **Recent commits** to jump to a change. In **History**, **Fork** gives any listed commit a new branch and worktree. You can experiment with yesterday’s handling while keeping today’s progress.
 
@@ -85,9 +93,9 @@ Choose a trusted folder **outside the repo** that both collaborators can read an
 PLAYFORK_TEAM=/path/to/team-folder npm start -- /path/to/game
 ```
 
-1. Create a branch and commit your edits. In **Collaborators**, select that branch and **Share to team folder**. This copies its history outside main. Check the whole history for private files first.
-2. In the other clone, open **Collaborators → Incoming branches → Review**. Check the sender and commit. Import trusted code only. Pick a fresh name. Playfork checks the snapshot against the advertised commit and your local history.
-3. Compare your branch with theirs and **Run same inputs**. Pause at the moment you want to discuss. Use the comment icon by a branch under **Changes**. Leave a note, approve or request changes. You can uncheck the controls attachment.
+1. Create a branch and commit your edits. In **Team**, select that branch and **Share to team folder**. This copies its history outside main. Check the whole history for private files first.
+2. In the other clone, open **Team → Incoming branches → Review**. Check the sender and commit. Import trusted code only. Pick a fresh name. Playfork checks the snapshot against the advertised commit and your local history.
+3. Compare your branch with theirs and **Run same inputs**. Pause at the moment you want to discuss. Use the comment icon by a branch under **Gameplay**. Leave a note, approve or request changes. You can uncheck the controls attachment.
 4. Open **Reviews** in the first clone. Select **Replay** to run those inputs on the compared versions and pause at the saved time. If you see **Compare**, load that revision first. A review follows its commit even if your teammate renames the branch.
 
 The shared folder holds Git bundles, author names, reviews and optional input events. It has no account service, signed identities or permissions of its own. Anyone with write access can change its contents. Trust the people and the storage. Playfork checks for new items every 15 seconds while visible. Reopen Reviews for the latest list. Network and sync delays vary. Approvals are advisory.

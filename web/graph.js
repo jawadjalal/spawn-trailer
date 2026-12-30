@@ -69,9 +69,9 @@ export function graph(el, info, pending, select, fork) {
         : n.refs.includes('main')
           ? '#edf0fa'
           : n.refs.includes(focus[0])
-            ? '#be9aff'
+            ? '#ffa296'
             : n.refs.includes(focus[1])
-              ? '#5ecae8'
+              ? '#76daed'
               : '#89bafb'
     for (const { from, count } of n.edges) {
       const path = document.createElementNS(ns, 'path')

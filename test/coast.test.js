@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { repository, slipstream } from '../src/git.js'
@@ -69,4 +70,25 @@ test('nitro accelerates, steering affects pickups and the sprint ends', () => {
   assert.ok(slow.findIndex((v) => v.Speed === 160) > fast.findIndex((v) => v.Speed === 160))
   assert.equal(fast.at(-1).Metres, 900)
   assert.ok(fast.at(-1).Rings > drive(true, 1).at(-1).Rings)
+})
+
+test('a team can see an asset change alongside annotated tuning', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'coast-assets-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const dest = join(root, 'worktrees')
+  const repo = repository(slipstream(join(root, 'game'), dest), dest)
+  const before = repo.compare('rear-wing', 'nitro')
+  const cwd = before.left.path
+  assert.deepEqual(before.left.extra, [])
+  writeFileSync(join(cwd, 'track.map'), 'new finish line')
+  const git = (...args) =>
+    execFileSync('git', ['-c', 'user.name=Mia', '-c', 'user.email=mia@example.test', ...args], {
+      cwd,
+    })
+  git('add', 'track.map')
+  git('commit', '-m', 'Move the finish line past the bridge')
+  const after = repo.compare('rear-wing', 'nitro')
+  assert.deepEqual(after.differences, before.differences)
+  assert.deepEqual(after.left.extra, ['Move the finish line past the bridge'])
+  assert.deepEqual(after.right.extra, [])
 })

@@ -1,5 +1,11 @@
 # What ran on Spawn
 
+## Editor verification
+
+Two automated players used separate Chromium profiles and full clones of the private Spawn game. Mia imported Leo’s nitro branch, compared both builds and sent a review at 3.80 seconds through a local test folder. Leo replayed the inputs at that timestamp. The merged car compiled and reached 160 km/h with two rings and 110 m in the recorded run. Commit `38f385b3` had both parents, both upgrades and the selected speed cap. Neither main branch moved.
+
+The README GIF shows the local version of this flow. The earlier launch film shows the previous interface. Chromium layout checks covered widths from 340 to 1366 pixels plus the 1440-pixel collaboration run. These were browser tests on Linux. Physical phones and sharing across separate machines were outside this run.
+
 ## Shared playtest on the sunset course
 
 Two independent Chromium contexts opened different full clones of our private Slipstream game. Both used the official CLI and a shared test directory. The names Mia and Leo are test identities. The local baseline was `97babce`. The remote game stayed at `011406a`.

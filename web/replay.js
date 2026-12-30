@@ -66,13 +66,90 @@ async function simulate(kit, { events, duration }) {
   return { frames, stats, duration }
 }
 
+// Both lines use the same magnitude and time axes. Draw steps between
+// samples so we don't invent values the game never reported.
+function traces(tracks, duration, range, stages) {
+  if (tracks.length !== 2) return
+  const names = tracks.map((t) => new Set(t.stats.flatMap((record) => Object.keys(record.values))))
+  const metrics = [...names[0]].filter((key) => names[1].has(key))
+  if (!metrics.length) return
+  const chart = document.createElement('div')
+  chart.className = 'chart'
+  chart.innerHTML = `<div class="chartLabel"><select id="metric" aria-label="Compare recorded metric"></select><output id="gap"></output></div>
+    <div class="plot"><svg viewBox="0 0 1000 66" preserveAspectRatio="none" aria-hidden="true"><path/><path/></svg><i></i></div>
+    <div class="series"><span class="side0"></span><span class="side1"></span></div>`
+  $('#scrub').prepend(chart)
+  const menu = $('#metric'),
+    plot = chart.querySelector('.plot'),
+    cursor = plot.querySelector('i')
+  for (const key of metrics) menu.add(new Option(key, key))
+  const labels = stages.map(
+    (stage, i) =>
+      stage.closest('article')?.querySelector('.branch span,h3')?.textContent ||
+      ['Left', 'Right'][i],
+  )
+  const series = [...chart.querySelectorAll('.series span')]
+  let samples
+  function draw() {
+    samples = tracks.map((t) =>
+      t.stats
+        .filter((s) => s.at <= duration && Number.isFinite(s.values[menu.value]))
+        .map((s) => [s.at, s.values[menu.value]]),
+    )
+    const values = samples.flatMap((line) => line.map(([, v]) => v))
+    const min = Math.min(...values, 0),
+      max = Math.max(...values, 0)
+    samples.forEach((line, i) => {
+      const path = plot.querySelectorAll('path')[i]
+      const steps = line.map(([t, v], j) => {
+        const x = (t / duration) * 1000,
+          y = 62 - (58 * (v - min)) / (max - min || 1)
+        return j ? 'H' + x + 'V' + y : 'M' + x + ' ' + y
+      })
+      path.setAttribute('d', steps.length ? steps.join(' ') + 'H1000' : '')
+    })
+    update(Number(range.value))
+  }
+  function update(time) {
+    cursor.style.left = (100 * time) / duration + '%'
+    const current = samples.map((line, i) => {
+      const value = line.findLast(([t]) => t <= time)?.[1]
+      series[i].textContent = labels[i] + '  ' + (value ?? '—')
+      return value
+    })
+    const gap = current[1] - current[0]
+    $('#gap').textContent = Number.isFinite(gap)
+      ? gap
+        ? 'Gap ' + Number(Math.abs(gap).toFixed(2))
+        : 'Even'
+      : ''
+  }
+  function seek(e) {
+    const box = plot.getBoundingClientRect()
+    range.value = Math.round((((e.clientX - box.left) / box.width) * duration) / 10) * 10
+    range.oninput()
+  }
+  plot.onpointerdown = (e) => {
+    plot.setPointerCapture(e.pointerId)
+    seek(e)
+  }
+  plot.onpointermove = (e) => {
+    if (plot.hasPointerCapture(e.pointerId)) seek(e)
+  }
+  menu.onchange = draw
+  draw()
+  return update
+}
+
 function timeline(tracks, stages, saved, seek) {
   const box = $('#scrub')
   const duration = saved.duration
   box.innerHTML = `<div class="transport"><button class="icon" id="transport" aria-label="Play or pause"><i data-lucide="pause"></i></button>
   <output id="elapsed"></output><input aria-label="Playtest time" type="range" id="time" min="0" max="${duration}" step="10" value="0">
   <output>${(duration / 1000).toFixed(1)}s</output><button class="icon" id="closeTake" aria-label="Close replay"><i data-lucide="x"></i></button></div><div class="keys" id="keys"></div>`
-  const originals = stages.map((stage) => Array.from(stage.children))
+  const originals = stages.map((stage) =>
+    Array.from(stage.children).filter((el) => !el.classList.contains('mask')),
+  )
   const images = stages.map((s, i) => {
     const image = new Image()
     image.alt = 'Recorded playtest'
@@ -89,6 +166,7 @@ function timeline(tracks, stages, saved, seek) {
   })
   const range = $('#time'),
     button = $('#transport')
+  const graph = traces(tracks, duration, range, stages)
   let current = 0,
     active = true,
     ref = performance.now(),
@@ -107,6 +185,7 @@ function timeline(tracks, stages, saved, seek) {
             .join('   ·   ')
         : ''
     })
+    graph?.(current)
     range.value = current
     $('#elapsed').textContent = (current / 1000).toFixed(2) + 's'
     const keys = saved.events.filter((e) => e.at <= current && ['press', 'down'].includes(e.op))
