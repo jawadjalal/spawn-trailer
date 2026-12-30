@@ -73,14 +73,14 @@ export function graph(el, info, pending, select, fork) {
     n.cy = n.y + height / 2
     n.color =
       n.pending || n.parents.length > 1
-        ? '#4ad5a3'
+        ? 'var(--good)'
         : n.refs.includes('main')
-          ? '#edf0fa'
+          ? 'var(--body)'
           : n.refs.includes(focus[0])
-            ? '#ffa296'
+            ? 'var(--left)'
             : n.refs.includes(focus[1])
-              ? '#76daed'
-              : '#89bafb'
+              ? 'var(--right)'
+              : 'var(--gray)'
     for (const { from, count } of n.edges) {
       const path = document.createElementNS(ns, 'path')
       const m = (n.x + from.x) / 2
@@ -196,14 +196,14 @@ export function recent(history, focus, limit = 6) {
     const x = 9 + lane * 13,
       y = 24 + i * 50
     const color = node.refs.includes('main')
-      ? '#cccdd6'
+      ? 'var(--body)'
       : node.parents.length > 1
-        ? '#57d9ad'
+        ? 'var(--good)'
         : node.refs.includes(focus[0])
           ? 'var(--left)'
           : node.refs.includes(focus[1])
             ? 'var(--right)'
-            : '#858895'
+            : 'var(--gray)'
     for (const p of node.parents) {
       if (!points.has(p)) continue
       const h = 24 + rows.findIndex((n) => n.sha === p) * 50

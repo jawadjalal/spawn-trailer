@@ -1,10 +1,18 @@
 # What ran on Spawn
 
-## Editor verification
+## Branch comparison and conflict review
+
+The README GIF uses seven screenshots of the redesigned workspace from the private Spawn test. Two automated Chromium sessions used separate full clones, a shared local directory and the official CLI. The test created each branch, transferred the nitro branch, compared the game pictures, highlighted different pixels, ran identical inputs and attached a review at 3.80 seconds. The second session replayed it at the same time.
+
+The first session opened **Resolve** on the speed row and chose the suggested 160 km/h limit. The merged preview compiled and the test drove it before acceptance. The reported values at the checkpoint were 160 km/h, two rings and 130 metres. The accepted branch pointed to `0aeb50ec`. Git confirmed both parents, the rear wing, nitro and the selected speed limit. Both main branches stayed unchanged. The code then forked a commit from History.
+
+These samples are from one run. The timing of game counters and captured video frames can differ. The separate launch video shows an earlier interface.
+
+## Earlier editor verification
 
 Two automated players used separate Chromium profiles and full clones of the private Spawn game. Mia imported Leo’s nitro branch, compared both builds and sent a review at 3.80 seconds through a local test folder. Leo replayed the inputs at that timestamp. The merged car compiled and reached 160 km/h with two rings and 110 m in the recorded run. Commit `38f385b3` had both parents, both upgrades and the selected speed cap. Neither main branch moved.
 
-The README GIF shows the local version of this flow. The earlier launch film shows the previous interface. Chromium layout checks covered widths from 340 to 1366 pixels plus the 1440-pixel collaboration run. On the bundled game, touch emulation at 340 and 390 pixels covered comparison, the conflict filter, visual highlighting, replay, preview, acceptance and history. The browser suite also checks that the page stays within the viewport through the merge. These were browser tests on Linux. Physical phones and sharing across separate machines were outside this run.
+Chromium layout checks covered widths from 340 to 1366 pixels plus the 1440-pixel collaboration run. On the bundled game, touch emulation at 340 and 390 pixels covered comparison, the conflict filter, visual highlighting, replay, preview, acceptance and history. The browser suite also checks that the page stays within the viewport through the merge. These were browser tests on Linux. Physical phones and sharing across separate machines were outside this run.
 
 ## Shared playtest on the sunset course
 

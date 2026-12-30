@@ -137,9 +137,19 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
   const narrow = () => matchMedia('(max-width:970px)').matches
   const collapsed = localStorage.getItem('playfork:collapsed') === 'true'
   document.body.classList.toggle('compact', collapsed)
+  const tabs = $('#tabs')
+  // Keep navigation reachable when the desktop sidebar is collapsed,
+  // and above the games on touch layouts.
+  function placeTabs() {
+    const container = narrow() || document.body.classList.contains('compact') ? $('.topbar') : rail
+    if (container && tabs.parentElement !== container) container.prepend(tabs)
+  }
+  placeTabs()
+  window.onresize = placeTabs
   $('#drawer').onclick = () => {
     if (narrow()) document.body.classList.toggle('open')
     else localStorage.setItem('playfork:collapsed', document.body.classList.toggle('compact'))
+    placeTabs()
   }
   document.onpointerdown = (e) => {
     if (!e.target.closest('#rail,#drawer')) document.body.classList.remove('open')
@@ -154,10 +164,10 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
       render()
     }
   render()
-  const tabs = $('#tabs'),
-    pane = $('#pane'),
+  const pane = $('#pane'),
     work = $('#compareView')
   const show = (tab) => {
+    document.body.classList.remove('open')
     for (const el of tabs.children) el.classList.toggle('active', el.id === tab)
     if (tab !== 'compareTab') pauseReplay()
     work.hidden = tab !== 'compareTab'
@@ -476,6 +486,7 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
       ['Record inputs', 'record'],
       ['Refresh branches', 'reload'],
       ['Toggle sidebar', 'drawer'],
+      [$('#theme').title, 'theme'],
     ].filter(([, id]) => $('#' + id) && !$('#' + id).disabled)
     const entries = actions.map(([label, id]) => ({
       label,
@@ -542,6 +553,7 @@ export function workspace({ api, compare, modal, toast, busy, branchDialog, info
       e.preventDefault()
       if (narrow()) document.body.classList.add('open')
       else document.body.classList.remove('compact')
+      placeTabs()
       const group = search.closest('.railTop')
       if (group.classList.contains('folded')) group.querySelector('.disclosure').click()
       search.focus()
