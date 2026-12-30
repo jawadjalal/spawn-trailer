@@ -45,6 +45,16 @@ export function room(repo, sha) {
     let output = ''
     function log(data) {
       output = (output + data).slice(-8192)
+      // The CLI can keep an HTTP shell open even when compilation failed.
+      if (output.includes('preview compiler could not find')) {
+        clearTimeout(timer)
+        reject(
+          Error(
+            'Spawn cannot find the checkout commit. Fetch origin/main from your Spawn game and try again.',
+          ),
+        )
+        return
+      }
       const url = output.match(/http:\/\/(?:localhost|127\.0\.0\.1):\d+\/[^\s]*\s/)?.[0].trim()
       if (url) {
         clearTimeout(timer)
@@ -86,14 +96,33 @@ export async function withPreview(url, callback, width = 800) {
   })
   try {
     const page = await browser.newPage({ viewport: { width, height: Math.round((width * 5) / 8) } })
-    await page.goto(url)
-    await Promise.any(
-      page
-        .frames()
-        .map((f) =>
-          f.waitForFunction(() => globalThis.__core?.edges?.whole > 0, null, { timeout: 25000 }),
-        ),
-    )
+    // The preview can attach its game frame after the outer page loads.
+    // Check the current frame set until a draw arrives, including replacement
+    // frames after startup. Retry once on slow software WebGPU adapters.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.goto(url, { waitUntil: 'domcontentloaded' })
+      const until = Date.now() + 30000
+      let drew = false
+      do {
+        drew = (
+          await Promise.all(
+            page
+              .frames()
+              .map((frame) =>
+                frame
+                  .evaluate(() => Boolean(globalThis.__core?.edges?.whole > 0))
+                  .catch(() => false),
+              ),
+          )
+        ).some(Boolean)
+        if (!drew) await page.waitForTimeout(250)
+      } while (!drew && Date.now() < until)
+      if (drew) break
+      if (attempt === 1)
+        throw Error(
+          'No frame from the game. Check WebGPU and open the private preview to inspect it.',
+        )
+    }
     await page.waitForTimeout(400)
     return await callback(page)
   } finally {

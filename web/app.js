@@ -1,10 +1,12 @@
+import { workspace, avatar } from '/workspace.js'
 import { play as race } from '/race.js'
 import { graph } from '/graph.js'
 import { play as shooter } from '/space.js'
 import { bindReplay, replayBar, stopReplay } from '/replay.js'
 const steering = new Set()
 function steer(e) {
-  if (!frames[0]?.space || $('dialog').open || $('#time')) return
+  if (e.type === 'keyup') steering.delete(e.code)
+  if (!frames[0]?.space || $('dialog').open || $('#time') || $('#compareView')?.hidden) return
   const keys = [
     'ArrowUp',
     'ArrowDown',
@@ -76,6 +78,7 @@ const on = (id, fn) => {
   const el = $('#' + id)
   if (el) el.onclick = fn
 }
+let compareVersion = 0
 let info,
   frames = [],
   playing = false,
@@ -85,6 +88,15 @@ let info,
   toastTimer
 function toast(msg) {
   clearTimeout(toastTimer)
+  if (dialog.open && msg) {
+    const message = dialog.querySelector('.dialogError') || document.createElement('p')
+    message.className = 'dialogError'
+    message.setAttribute('role', 'alert')
+    message.textContent = msg
+    dialog.append(message)
+    message.scrollIntoView({ block: 'nearest' })
+    return
+  }
   $('#toast').textContent = msg
   toastTimer = setTimeout(() => ($('#toast').textContent = ''), 4200)
 }
@@ -111,52 +123,57 @@ async function busy(btn, fn, label = 'Working…') {
     btn.innerHTML = html
   }
 }
-function avatar(i) {
-  const [bg, hair, face] = i ? ['#c2eedd', '#21635d', '#ffcc96'] : ['#ffdbc5', '#852f50', '#ffb188']
-  return `<svg width="29" height="29" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-  <rect fill="${bg}" width="16" height="16"/>
-  <path fill="${hair}" d="${i ? 'M3 7V4H5V2H9V1H12V3H14V9H3Z' : 'M2 13V5H3V3H5V2H11V3H13V5H14V13Z'}"/>
-  <path fill="${face}" d="M4 7H7V5H8V6H10V7H12V11H11V12H5V11H4Z"/>
-  <path fill="#28182b" d="M5 8h1v2H5zm5 0h1v2h-1zM7 11h2v1H7z"/>
-  <path fill="${i ? '#3378cc' : '#fa6051'}" d="M3 16v-2h2v-1h6v1h2v2z"/></svg>`
-}
 function menu(selected) {
   return info.branches
-    .map(
-      (n) => `<option value="${esc(n)}" ${n === selected ? 'selected' : ''}>${pretty(n)}</option>`,
-    )
+    .map((n) => `<option value="${esc(n)}" ${n === selected ? 'selected' : ''}>${esc(n)}</option>`)
     .join('')
 }
 const stage = (i) => `<div class="stage" id="stage${i}"></div>`
 function changes(items) {
   return items
     .map((text) => {
-      const glyph = /drones/i.test(text)
-        ? 'rocket'
-        : /fire|blasts|shot/i.test(text)
-          ? 'crosshair'
-          : /rainbow/i.test(text)
-            ? 'rainbow'
-            : /hit|shield/.test(text)
-              ? 'shield-check'
-              : /higher/.test(text)
-                ? 'arrow-up-from-line'
-                : /hops/.test(text)
-                  ? 'feather'
-                  : 'sparkles'
+      const glyph = /km\/h/.test(text)
+        ? 'gauge'
+        : /wing/i.test(text)
+          ? 'feather'
+          : /nitro/i.test(text)
+            ? 'zap'
+            : /drones/i.test(text)
+              ? 'rocket'
+              : /fire|blasts|shot/i.test(text)
+                ? 'crosshair'
+                : /rainbow/i.test(text)
+                  ? 'rainbow'
+                  : /hit|shield/.test(text)
+                    ? 'shield-check'
+                    : /higher/.test(text)
+                      ? 'arrow-up-from-line'
+                      : /hops/.test(text)
+                        ? 'feather'
+                        : 'sparkles'
       return `<div class="change">${icon(glyph)}${esc(text)}</div>`
     })
     .join('')
 }
 function card(side, i) {
-  return `<article class="card side${i}"><div class="row">
-    <label class="branch"><div class="badge">${icon('git-branch')}</div><span>${pretty(side.name)}</span>${icon('chevron-down')}
-    <select aria-label="${i ? 'Right' : 'Left'} branch" id="version${i}">${menu(side.name)}</select></label>
-    <div class="author">${avatar(side.author === 'Leo' ? 1 : side.author === 'Mia' ? 0 : i)}<span>${esc(side.author)}</span></div>
+  const letter = i ? 'B' : 'A'
+  return `<article class="card side${i}">
+    <div class="row">
+      <label class="branch"><b class="letter">${letter}</b><span>${esc(side.name)}</span>${icon('chevron-down')}
+      <select aria-label="${i ? 'Right' : 'Left'} branch" id="version${i}">${menu(side.name)}</select></label>
+      <div class="author">${avatar(side.author)}<span>${esc(side.author)}</span></div>
+      ${side.path ? button('path' + i, 'Copy worktree path', 'folder', 'icon') : ''}
+    </div>
+    ${stage(i)}
+  </article>`
+}
+function summary(side, i) {
+  return `<section class="changeList side${i}">
+   <div class="branchMeta">${icon('git-branch')}<strong>${esc(side.name)}</strong><code>${side.sha.slice(0, 7)}</code>
     ${!side.game ? button('note' + i, 'Edit playtest note', 'pencil', 'icon') : ''}
-    ${side.path ? button('path' + i, 'Copy worktree path', 'folder', 'icon') : ''}
-  </div>${stage(i)}<div class="notes">${changes(side.changes.length ? side.changes : ['Original gameplay'])}
-  </div></article>`
+    <button data-review="${i}" class="icon" aria-label="Review ${esc(side.name)}" title="Add review">${icon('message-square-plus')}</button></div>
+   ${changes(side.changes.length ? side.changes : ['Original gameplay'])}
+ </section>`
 }
 function controls(both) {
   return `<div class="controls">${button('play', both ? 'Play both' : 'Play merge', 'play', 'primary')}${button('reset', 'Restart', 'rotate-ccw', 'icon')}</div>
@@ -168,12 +185,20 @@ function clear() {
   playing = false
   frames = []
   root.innerHTML = ''
+  document.body.classList.remove('open')
+  document.onpointerdown = document.onkeydown = null
   toast('')
 }
 let lastTime = 0
 function loop(ms) {
   for (const f of frames) {
-    if (!f.frozen && !f.stage.classList.contains('in-replay') && (playing || !f.started)) {
+    if (
+      !f.frozen &&
+      !f.stage.classList.contains('in-replay') &&
+      playing &&
+      !dialog.open &&
+      !$('#compareView')?.hidden
+    ) {
       f.game.tick(Math.min((ms - lastTime) / 1000, 0.05))
       f.game.draw()
     }
@@ -196,6 +221,7 @@ function updatePlay() {
           : candidate
             ? 'Play merge'
             : 'Play branch')
+  $('.showcase')?.classList.toggle('running', playing)
   drawIcons()
 }
 function hop() {
@@ -226,6 +252,7 @@ function setupControls() {
     stopReplay()
     frames.forEach((f) => {
       f.game.reset()
+      f.game.draw()
       f.started = false
     })
     playing = false
@@ -235,6 +262,7 @@ function setupControls() {
 window.addEventListener('keydown', (e) => {
   if (
     e.code === 'Space' &&
+    !$('#compareView')?.hidden &&
     !dialog.open &&
     !['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName) &&
     frames.length
@@ -312,6 +340,11 @@ async function native(el, sha, i) {
 }
 function mount(side, i) {
   const el = $('#stage' + i)
+  if (!side.game && !info.spawn) {
+    el.innerHTML =
+      '<p>Offline play supports the bundled game and its settings. Preview custom game code in a Spawn clone.</p>'
+    return
+  }
   if (!side.game) return native(el, side.sha, i)
   el.innerHTML = `<canvas width="960" height="600" aria-label="Play ${esc(side.name || 'merge')}"></canvas>${button('expand' + i, 'Full screen', 'maximize-2', 'icon')}`
   const space = side.game.type
@@ -329,7 +362,9 @@ function mount(side, i) {
 }
 const pair = () => ({ left: info.left.name, right: info.right.name })
 async function compare(left, right) {
+  const seq = ++compareVersion
   const data = await api('compare', { left, right })
+  if (seq !== compareVersion) return
   if (review) await api('cancel', { id: review.id }).catch(() => {})
   info = data
   review = candidate = null
@@ -341,15 +376,31 @@ async function compare(left, right) {
   $('#title').innerHTML = icon('gamepad-2') + '<span>' + esc(info.title) + '</span>'
   const linked = info.left.game && info.right.game
   const canReplay = info.spawn || linked?.type
-  $('.local').innerHTML = '<span></span>' + (info.spawn ? 'Spawn preview' : 'Local game')
+  document.body.className = 'comparing'
   document.title = info.title + ' · Playfork'
-  root.innerHTML = `<div class="toolbar"><h1>Compare branches</h1><div class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge branches', 'git-merge', 'primary')}</div></div>
-    <div id="graph"></div><section class="pair">${card(info.left, 0)}${card(info.right, 1)}</section>
+
+  root.innerHTML = `<div class="topbar">
+  <div id="tabs"><button id="compareTab" class="active">${icon('columns-2')}Compare</button><button id="historyTab">${icon('history')}History</button><button id="reviewsTab">${icon('message-square')}Reviews</button></div>
+  <div id="topActions" class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge branches', 'git-merge', 'primary')}</div></div>
+  <div id="pane" hidden></div>
+  <div id="compareView">
+   <div class="showcase">
+    <section class="pair">${card(info.left, 0)}${card(info.right, 1)}</section>
+    <input id="wipeRange" hidden aria-label="Wipe position" min="0" max="100" type="range" value="50">
     ${canReplay ? replayBar() : ''}
-    ${linked ? controls(true) : '<div class="controls">' + button('windows', 'Play side by side', 'columns-2', 'primary') + button('refresh', 'Refresh', 'refresh-cw', 'icon') + '</div><div class="hint">Allow two preview windows in your browser.</div>'}`
-  showGraph()
+    ${linked ? controls(true) : '<div class="controls">' + button('windows', 'Play side by side', 'columns-2', 'primary') + button('refresh', 'Refresh', 'refresh-cw', 'icon') + '</div><div class="hint">Allow two private preview windows.</div>'}
+   </div>
+   <div class="sectionTitle"><h2>Changes</h2><span class="base">${icon('git-commit-horizontal')} ${info.base.slice(0, 7)}</span></div>
+   <div class="summary">${summary(info.left, 0)}${summary(info.right, 1)}</div>
+  </div>`
+  $('.controls').insertAdjacentHTML(
+    'beforeend',
+    `<span class="spacer"></span>${button('switchSides', 'Swap sides', 'arrow-left-right', 'icon')}${button('viewMode', 'Overlay comparison', 'split-square-horizontal', 'icon')}`,
+  )
+  for (const b of root.querySelectorAll('button.icon')) b.title = b.getAttribute('aria-label')
+  workspace({ api, compare, modal, toast, busy, branchDialog, info })
   for (const [i, side] of [info.left, info.right].entries()) {
-    mount(linked ? side : { ...side, game: null }, i)
+    mount(side, i)
     $('#version' + i).onchange = () =>
       compare($('#version0').value, $('#version1').value).catch((e) => toast(e.message))
     on('note' + i, () => {
@@ -370,17 +421,18 @@ async function compare(left, right) {
       toast('Copied ' + side.path)
     })
   }
+  if (!linked && !info.spawn) $('#windows').remove()
   if (canReplay) {
     const group = $('.controls')
     const takes = $('.takes')
-    group.prepend(...takes.children)
+    group.querySelector('.spacer').before(...takes.children)
     takes.replaceWith(group)
     group.classList.add('combined')
     group.querySelector('#run').classList.remove('primary')
-    group.querySelector('#run i').dataset.lucide = 'repeat-2'
+    group.querySelector('#run').innerHTML = icon('repeat-2') + 'Run same inputs'
   }
   bindReplay({ sides: [info.left, info.right], title: info.title, modal, toast, api, busy })
-  $('#merge').disabled = info.left.sha === info.right.sha
+  $('#merge').disabled = info.left.sha === info.right.sha || (!info.spawn && !linked)
   on('branch', branchDialog)
   on('refresh', () => compare(...Object.values(pair())))
   on('windows', () => {
@@ -397,7 +449,7 @@ async function compare(left, right) {
       $('#merge'),
       async () => {
         const trigger = $('#merge')
-        const plan = await api('plan', pair())
+        const plan = await api('plan', { ...pair(), shas: [info.left.sha, info.right.sha] })
         if (!trigger.isConnected) {
           await api('cancel', { id: plan.id }).catch(() => {})
           return
@@ -474,9 +526,13 @@ function branchDialog(source) {
       : '<p>Edit in a separate folder. Commit your changes there, then refresh here to play.</p>'
   }
   function config() {
-    configureControls().catch((error) => {
-      if ($('#error')) $('#error').textContent = error.message
-    })
+    configureControls()
+      .then(() => {
+        if ($('#author')) $('#author').value = localStorage.getItem('playfork:identity') || 'You'
+      })
+      .catch((error) => {
+        if ($('#error')) $('#error').textContent = error.message
+      })
   }
   $('#from').onchange = config
   config()
@@ -503,6 +559,7 @@ function branchDialog(source) {
     busy($('#createBtn'), async () => {
       try {
         const { path } = await api('branch', { name, left, edit })
+        if (edit?.author) localStorage.setItem('playfork:identity', edit.author)
         dialog.close()
         await compare(
           info.left.name === left && info.right.name !== left ? info.right.name : info.left.name,
@@ -536,6 +593,7 @@ function showGraph(pending = false) {
 }
 function renderReview() {
   clear()
+  document.body.className = 'merging'
   const c = review.conflicts
   const reviewing = c.length && choices[0] === 1 ? info.right : info.left
   const canReplay = info.spawn || reviewing.game?.type
@@ -754,9 +812,9 @@ on('help', () =>
   modal(
     'Playfork',
     `<div class="stack">
-  <p>Select a branch on the graph to play it on either side or fork a new idea. Dotted lines show a proposed merge.</p>
+  <p>Pick a branch in the sidebar to play it on either side or fork it. History shows each commit. Dotted lines show a proposed merge.</p>
   <p>Unofficial local workspace for Spawn games. Each branch has its own copy. Main stays untouched.</p>
-  <h3>Bring a friend’s branch</h3><p>Use the arrows at the top to exchange a Git bundle. Both people need the same base history. Pick either branch name to switch versions.</p>
+  <h3>Bring a friend’s branch</h3><p>Open Exchange for a Git bundle, or Collaborators for team snapshots. Both people need the same base history. Pick either branch name to switch versions.</p>
   <h3>Merge locally</h3><p>Choose a side for each clash. Preview the result and save it under a fresh name. No remote pushes.</p>
   <p>Suggestions use a small local model. You always make the final call.</p></div>`,
   ),

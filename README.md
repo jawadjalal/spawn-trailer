@@ -21,7 +21,13 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000). First start installs the locked de
 3. Open **Merge branches → Test both merges**. Both cars have the wing and nitro. Only the speed limit differs.
 4. Choose a setup, play the result and **Accept merge**. A new branch keeps that exact commit. Compare it with main.
 
-### Read the graph
+### Find a branch
+
+Type **/** to search by branch or latest author. Select a contributor to filter, then select again to clear. Choose where a branch plays with **Left** or **Right**. The swap icon flips the pair. Drag the **Overlay comparison** slider to compare the same view across two builds. Switch to the overlay before running a playtest to scrub both versions together.
+
+Want only the wing? Next to the branch under **Changes**, use the arrow to **Copy settings**. Select the wing and **Fork and compare**. You get a new branch based on the other car with only that setting transferred. This works for compatible annotated settings. Use Merge for code and file changes.
+
+Use **Recent commits** to jump to a change. In **History**, **Fork** gives any listed commit a new branch and worktree. You can experiment with yesterday’s handling while keeping today’s progress.
 
 Follow the lines from left to right. Select a branch to put it on the **Left** or **Right**, or **Fork** it. A dotted join shows what you're about to merge. It becomes solid when the new branch exists. Each join comes from actual Git parent IDs.
 
@@ -69,7 +75,26 @@ Slipstream projects a 3D road, scenery and car mesh into a canvas texture with a
 
 ## Work with a friend
 
-Start from clones with shared history. Spawn rejected a non-main ref in our test, so Playfork uses ordinary Git bundles.
+Start from two full clones with shared Git history. Independently created samples can have different roots. Spawn rejected a non-main ref in our test. Playfork exchanges standard Git bundles and supports two ways to share.
+
+### Shared playtests
+
+Choose a trusted folder **outside the repo** that both collaborators can read and write. A mounted share or synced folder works if it preserves the files. Start each clone with its own local paths.
+
+```sh
+PLAYFORK_TEAM=/path/to/team-folder npm start -- /path/to/game
+```
+
+1. Create a branch and commit your edits. In **Collaborators**, select that branch and **Share to team folder**. This copies its history outside main. Check the whole history for private files first.
+2. In the other clone, open **Collaborators → Incoming branches → Review**. Check the sender and commit. Import trusted code only. Pick a fresh name. Playfork checks the snapshot against the advertised commit and your local history.
+3. Compare your branch with theirs and **Run same inputs**. Pause at the moment you want to discuss. Use the comment icon by a branch under **Changes**. Leave a note, approve or request changes. You can uncheck the controls attachment.
+4. Open **Reviews** in the first clone. Select **Replay** to run those inputs on the compared versions and pause at the saved time. If you see **Compare**, load that revision first. A review follows its commit even if your teammate renames the branch.
+
+The shared folder holds Git bundles, author names, reviews and optional input events. It has no account service, signed identities or permissions of its own. Anyone with write access can change its contents. Trust the people and the storage. Playfork checks for new items every 15 seconds while visible. Reopen Reviews for the latest list. Network and sync delays vary. Approvals are advisory.
+
+Without `PLAYFORK_TEAM`, reviews stay in the repository’s Git directory under `playfork/`. The team folder uses `playfork-v1/<root commit>/` so related clones can find one another. No screenshots or input recordings are shared automatically.
+
+### Exchange a file
 
 1. Compare the branch you want to share. Open **Exchange branches** with the two arrows in the header. Save the branch as a `.bundle` file.
 2. Review the commits and any private content before sending the file yourself. A bundle includes committed history outside main, including earlier versions of files.
@@ -141,7 +166,7 @@ npm run check
 PLAYFORK_CHROME=/usr/bin/chromium npm run browser
 ```
 
-The browser suite needs installed dependencies and Chrome or Chromium. Tests use temporary repos. See the [verification record](docs/verification.md) for the real Spawn run, how the footage was made and what's untested.
+The browser suite needs installed dependencies and Chrome or Chromium. It includes a two-clone test for importing a branch, reproducing a review at 3.80 seconds, saving a two-parent merge and forking history. Tests use temporary repos. See the [verification record](docs/verification.md) for the real Spawn run, how the footage was made and what's untested.
 
 [MIT](LICENSE) · [Spawn agent guide](https://www.spawn.co/llms-full.txt) · [Usage](https://www.spawn.co/usage) · [Terms](https://www.spawn.co/terms-of-service)
 

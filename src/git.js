@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import {
   readFileSync,
@@ -159,9 +160,16 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       const race = title === 'Slipstream'
       const sampleDir = race ? coast : star
       if (
-        ['board.js', race ? 'slipstream.js' : 'starbreaker.js'].every(
-          (file) => read(dir, sha, file) === readFileSync(join(sampleDir, file), 'utf8'),
-        ) &&
+        ['board.js', race ? 'slipstream.js' : 'starbreaker.js'].every((file) => {
+          const source = read(dir, sha, file)
+          if (source === readFileSync(join(sampleDir, file), 'utf8')) return true
+          // v1 has the same physics and loadout. Only render with the bundled engine.
+          return (
+            file === 'slipstream.js' &&
+            createHash('sha256').update(source).digest('hex') ===
+              '8161fe08bd1be2c58fac3bc6cb03596c18262aeb6c9f1bbfd66cd79a2e551d9d'
+          )
+        }) &&
         tune(readFileSync(join(sampleDir, 'loadout.js'), 'utf8'), kit).text ===
           read(dir, sha, 'loadout.js')
       )
@@ -295,12 +303,28 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       if (!tips.has(sha)) tips.set(sha, [])
       tips.get(sha).push(ref)
     }
+    const details = new Map()
+    for (const row of g(
+      'log',
+      '--topo-order',
+      '--max-count=160',
+      '--branches',
+      '--format=%H%x00%an%x00%ct%x00%s',
+    ).split('\n')) {
+      const [sha, author, when, subject] = row.split('\0')
+      if (sha && author)
+        details.set(sha, {
+          author: author.slice(0, 60),
+          time: Number(when) * 1000,
+          subject: subject?.slice(0, 180),
+        })
+    }
     const nodes = new Map()
     for (const line of g('rev-list', '--parents', '--topo-order', '--max-count=160', '--branches')
       .split('\n')
       .reverse()) {
       const [sha, ...parents] = line.split(' ')
-      nodes.set(sha, { sha, parents, refs: tips.get(sha) || [] })
+      nodes.set(sha, { ...details.get(sha), sha, parents, refs: tips.get(sha) || [] })
     }
     for (const [sha, refs] of tips)
       if (!nodes.has(sha)) nodes.set(sha, { sha, refs, parents: [], truncated: true })
@@ -347,7 +371,7 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       return readFileSync(path).toString('base64')
     })
   }
-  function unpack(name, data) {
+  function unpack(name, data, expected) {
     fresh(name)
     const base = head('main')
     if (typeof data !== 'string' || data.length > Math.ceil(bundleLimit / 3) * 4)
@@ -361,6 +385,7 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       const headLine = advertised.match(/^([a-f0-9]{40}|[a-f0-9]{64}) refs\/heads\/[^\s]+$/)
       if (!headLine) throw Error('Choose a bundle containing one branch.')
       const sha = headLine[1]
+      if (expected && sha !== expected) throw Error('The shared file does not match this revision.')
       try {
         g('bundle', 'verify', path)
       } catch {
@@ -388,9 +413,11 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     }
     return { temp, close: () => g('worktree', 'remove', '--force', temp) }
   }
-  function plan(left, right) {
+  function plan(left, right, compared) {
     const a = head(left),
       b = head(right)
+    if (compared && (compared[0] !== a || compared[1] !== b))
+      throw Error('A branch changed since comparison. Refresh and play the latest builds.')
     if (a === b) throw Error('Both branches are identical. Commit a change first.')
     const staging = checkout(a),
       cwd = staging.temp
@@ -536,5 +563,33 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       throw e
     }
   }
-  return { list, spawn, title, head, preview, branch, compare, checkout, plan, pack, unpack }
+  const gitDir = resolve(dir, g('rev-parse', '--git-common-dir'))
+  const rootCommit = () =>
+    g('rev-list', '--first-parent', '--max-parents=0', 'HEAD').split('\n').at(-1)
+  function forkRevision(sha, name) {
+    if (!history().some((h) => h.sha === sha)) throw Error('Choose a revision from local history.')
+    fresh(name)
+    const dest = folder(name)
+    mkdirSync(resolve(dest, '..'), { recursive: true })
+    g('worktree', 'add', '-b', name, dest, sha)
+    return dest
+  }
+  return {
+    gitDir,
+    get rootCommit() {
+      return rootCommit()
+    },
+    forkRevision,
+    list,
+    spawn,
+    title,
+    head,
+    preview,
+    branch,
+    compare,
+    checkout,
+    plan,
+    pack,
+    unpack,
+  }
 }

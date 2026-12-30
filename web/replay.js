@@ -2,10 +2,17 @@ import { play as race } from '/race.js'
 import { play } from '/space.js'
 import { preset, parseTake } from '/take.js'
 const $ = (s) => document.querySelector(s)
+let snapshot = null,
+  playAgain = null,
+  pause = null
+export const pauseReplay = () => pause?.()
+export const reviewTake = () => snapshot?.()
+export const reproduce = (take) => playAgain?.(take)
 let tape,
   stop = () => {},
   storeKey
 export function stopReplay() {
+  snapshot = pause = null
   stop()
   stop = () => {}
 }
@@ -59,7 +66,7 @@ async function simulate(kit, { events, duration }) {
   return { frames, stats, duration }
 }
 
-function timeline(tracks, stages, saved) {
+function timeline(tracks, stages, saved, seek) {
   const box = $('#scrub')
   const duration = saved.duration
   box.innerHTML = `<div class="transport"><button class="icon" id="transport" aria-label="Play or pause"><i data-lucide="pause"></i></button>
@@ -120,6 +127,13 @@ function timeline(tracks, stages, saved) {
       if (current >= duration) toggle(false)
     }
     request = requestAnimationFrame(tick)
+  }
+  pause = () => toggle(false)
+  snapshot = () => ({ ...saved, time: Math.round(current) })
+  if (seek !== undefined) {
+    current = seek
+    toggle(false)
+    render()
   }
   button.onclick = () => toggle(!active)
   range.oninput = () => {
@@ -265,12 +279,13 @@ export function bindReplay({ sides, title, modal, toast, api, busy }) {
   }
   const stages = sides.map((_, i) => $('#stage' + i))
   $('#record').onclick = () => capture(modal, toast, title)
-  run.onclick = () =>
+  run.onclick = () => playAgain()
+  playAgain = (take) =>
     busy(
       run,
       async () => {
         stopReplay()
-        const saved = tape || preset(title)
+        const saved = take || tape || preset(title)
         const local = sides.every((s) => s.game?.type)
         if (!local && stages.some((s) => !s.dataset.url))
           return toast('Wait for the game previews to load.')
@@ -279,7 +294,7 @@ export function bindReplay({ sides, title, modal, toast, api, busy }) {
           ? await Promise.all(sides.map((s) => simulate(s.game, saved)))
           : (await api('run', { ...saved, shas: sides.map((s) => s.sha) })).tracks
         if (!run.isConnected) return
-        timeline(tracks, stages, saved)
+        timeline(tracks, stages, saved, take?.time)
         if ($('#accept')) $('#accept').disabled = false
       },
       'Running playtest…',

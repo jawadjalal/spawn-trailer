@@ -74,12 +74,6 @@ export function play(screen, kit, onMetrics) {
     c.fillStyle = color
     c.fillRect(a, b, w, h)
   }
-  function gradient(top, bottom, end) {
-    const g = c.createLinearGradient(0, 0, 0, end)
-    g.addColorStop(0, top)
-    g.addColorStop(1, bottom)
-    return g
-  }
   function text(str, a, b, size, color = white, align = 'left') {
     c.font = 'italic 900 ' + size + 'px sans-serif'
     c.fillStyle = color
@@ -88,11 +82,11 @@ export function play(screen, kit, onMetrics) {
   }
   function palm(a, d, i) {
     const [u] = world(a, 0, d),
-      h = 5 + sin(i) * 1.5,
+      h = 6 + sin(i) * 1.5,
       lean = sin(i * 6.6)
     const tip = [u + lean, h, d]
-    face('#613450', [u - 0.21, 0, d], [u + 0.21, 0, d], [tip[0] + 0.1, h, d], [tip[0] - 0.1, h, d])
-    face('#eb8257', [u, 0, d], [u + 0.21, 0, d], [tip[0] + 0.1, h, d], tip)
+    face('#211535', [u - 0.21, 0, d], [u + 0.21, 0, d], [tip[0] + 0.1, h, d], [tip[0] - 0.1, h, d])
+    face('#62314d', [u, 0, d], [u + 0.21, 0, d], [tip[0] + 0.1, h, d], tip)
     for (let j = 0; j < 8; j++) {
       const r = i + (j * PI) / 4,
         l = 2.4 + cos(i + j),
@@ -104,31 +98,94 @@ export function play(screen, kit, onMetrics) {
       ]
       const end = leaf(1, lift - 1.45, 0),
         mid = leaf(0.48, lift, 0)
-      face('#007e74', tip, leaf(0.45, lift - 0.35, -0.68), end, mid)
-      face(j % 2 ? '#20cb7c' : '#84eb63', tip, mid, end, leaf(0.45, lift - 0.35, 0.68))
+      face('#19173e', tip, leaf(0.45, lift - 0.35, -0.68), end, mid)
+      face(j % 2 ? '#35234c' : '#4d295c', tip, mid, end, leaf(0.45, lift - 0.35, 0.68))
+    }
+  }
+  function fade(y, end, ...stops) {
+    const g = c.createLinearGradient(0, y, 0, end)
+    stops.forEach((color, i) => g.addColorStop(i / (stops.length - 1), color))
+    return g
+  }
+  function glow(u, v, r, color) {
+    const g = c.createRadialGradient(u, v, 0, u, v, r)
+    g.addColorStop(0, color)
+    g.addColorStop(1, color.slice(0, 7) + '00')
+    rect(g, u - r, v - r, 2 * r, 2 * r)
+  }
+  function coastSky() {
+    const sun = 950 - 265 * slope(z),
+      h = horizon
+    rect(fade(0, h, '#262257', '#6540a4', '#df6599', '#ff996e', '#ffe296'), 0, 0, 1280, h)
+    glow(sun, h - 70, 290, '#ff9838ee')
+    c.fillStyle = fade(h - 184, h, '#fffde8', '#fff99a', '#ffb748')
+    c.beginPath()
+    c.arc(sun, h - 69, 93, 0, 2 * PI)
+    c.fill()
+    for (let j = 1; j < 6; j++) rect('#ff976e', sun - 95, h - 79 + j * 15, 190, j + 1)
+    for (let j = 1; j <= 25; j++) {
+      const u = ((j * 1537 + 300 - slope(z) * 350) % 1700) - 210,
+        y = 36 + ((j * 89) % 156)
+      poly('#ffbeb43d', [
+        [u, y],
+        [u + 55, y - 4],
+        [u + 116, y - 3],
+        [u + 146, y - 10],
+        [u + 210, y - 3],
+        [u + 300, y],
+      ])
+      rect('#ffeeb570', u + 10, y + 4, 87, 1)
+    }
+    for (let j = 0; j < 3; j++) {
+      const ridge = [[0, h + 1]]
+      for (let a = 0; a <= 1280; a += 16) {
+        const u = a + slope(z) * (230 + 80 * j)
+        const height =
+          abs(790 - u) * 0.105 +
+          50 -
+          12 * j +
+          sin(u / 100 + j) * 25 +
+          cos(u / 44 - j) * 13 +
+          sin(u / 14) * 4
+        ridge.push([a, h - height])
+      }
+      ridge.push([1280, h + 1])
+      poly(['#b15b8c98', '#834586a3', '#563780bc'][j], ridge)
+    }
+    // Distant buildings, rooftop antennas and lit windows move at a slower parallax.
+    for (let j = -12; j < 66; j++) {
+      const a = 30 * j - slope(z) * 345,
+        w = 14 + 9 * (1 + sin(j * 16)),
+        height = (1 + cos(j * 0.19)) * 32 + abs(sin(7 * j)) * 44 + 5
+      const top = h - height
+      rect('#352e66', a, top, w, height)
+      rect('#764988', a + w - 5, top, 5, height)
+      if (j % 3 === 0) {
+        rect('#443877', a + 4, top - 9, 9, 10)
+        rect('#473c78', a + 7, top - 26, 2, 22)
+        rect('#fff5ba', a + 7, top - 27, 2, 2)
+      }
+      for (let k = 1; k < height / 8; k++)
+        if (sin(j * 5 + k) > 0) rect('#ffbb91', a + 4, top + k * 8, w * 0.32, 2)
+    }
+    rect(fade(h, h + 120, '#ed85a0', '#773c9f', '#283374'), 0, h, 1280, 800)
+    for (let j = 0; j < 120; j++) {
+      const a = (j * 157) % 1280,
+        y = h + ((j * 37) % 126)
+      rect(abs(a - sun) < 125 ? '#ffd298' : '#ffb1c87a', a + 9 * sin(j + time), y, 15 + (j % 67), 2)
     }
   }
   function course() {
-    rect(gradient('#1687ff', '#85edff', horizon * 0.89), 0, 0, 1280, horizon)
-    c.fillStyle = '#fff5b6'
-    c.beginPath()
-    c.arc(942, horizon - 112, 89, 0, PI * 2)
-    c.fill()
-    for (let j = 0; j < 13; j++) {
-      const a = ((j * 239 + 1800 - slope(z) * 370) % 1800) - 220,
-        b = ((j * 63) % 146) + 30
-      rect('#ffffffbe', a, b, 85 + j * 7, 6)
-      rect('#ffffffbe', a + 34, b - 8, 50, 9)
-    }
-    rect(gradient('#097bd8', '#19e6db', horizon + 110), 0, horizon, 1280, 800)
-    for (let i = -6; i <= 7; i++) {
-      const a = 640 + i * 189 - slope(z) * 510,
-        h = horizon + 18 + sin(i) * 9
-      const peak = [a + sin(i) * 63, h - 80 - 63 * cos(i * 2)]
-      poly('#4487d6', [[a - 147, h], peak, [a + 143, h]])
-      poly('#82d7ec', [peak, [a + 143, h], [a + 50, h]])
-      rect('#bdfbfd', a - 85, h + 5, 146, 3)
-    }
+    coastSky()
+    const asphalt = fade(
+      horizon,
+      horizon + 490,
+      '#b27187',
+      '#544366',
+      '#332d50',
+      '#262540',
+      '#17172c',
+    )
     const start = 4 - (z % 2)
     for (let i = 112; i >= 0; i--) {
       const d = start + 2 * i,
@@ -136,16 +193,17 @@ export function play(screen, kit, onMetrics) {
         k = Math.round((z + d - 6) / 2)
       const strip = (a, b, y, color, top = y) =>
         face(color, world(a, y, d), world(b, top, d), world(b, top, f), world(a, y, f))
-      strip(-6.8, 6.8, 0, k % 2 ? '#4c5274' : '#515779')
+      strip(-6.8, 6.8, 0, asphalt)
       for (const s of [-1, 1]) {
         if (k % 4 < 2) strip(s * 1.78, s * 1.88, 0, '#e5edff')
+        strip(s * 4.81, s * 4.87, 0, '#ffc974')
         strip(s * 5, s * 5.38, 0, k % 2 ? white : red)
-        strip(s * 5.38, s * 6.8, 0, '#ffcd87')
-        strip(s * 6.6, s * 6.6, 0, k % 3 ? white : '#435394', 0.48)
-        strip(s * 6.6, s * 6.8, 0.48, '#faffff')
+        strip(s * 5.38, s * 6.8, 0, '#372744')
+        strip(s * 6.6, s * 6.6, 0, k % 4 === 1 ? '#ff6992' : '#291b42', 0.48)
+        strip(s * 6.6, s * 6.8, 0.48, '#ffb484')
         if (k % 9 === 0 && d > 6) palm(s * 7, d, k + s)
       }
-      if (k % 50 === 18 || k === 450) {
+      if (k % 65 === 43 || k === 450) {
         for (const s of [-1, 1])
           face(
             dark,
@@ -154,9 +212,15 @@ export function play(screen, kit, onMetrics) {
             world(s * 6.2, 6, d),
             world(s * 5.7, 6, d),
           )
-        face(red, world(-6.25, 4, d), world(6.25, 4, d), world(6.25, 6, d), world(-6.25, 6, d))
+        face(
+          '#282144',
+          world(-6.25, 4, d),
+          world(6.25, 4, d),
+          world(6.25, 6, d),
+          world(-6.25, 6, d),
+        )
         const [a, b] = project(world(0, 4.45, d))
-        text(k === 450 ? 'FINISH' : '››   COAST   ‹‹', a, b, (1.5 * focal) / d, white, 'center')
+        text(k === 450 ? 'FINISH' : '››   COAST   ‹‹', a, b, (1.1 * focal) / d, white, 'center')
       }
       const t = tokens.find((t) => !t.got && t.z - z + 7 >= d && t.z - z + 7 < f)
       if (t) {
@@ -234,24 +298,86 @@ export function play(screen, kit, onMetrics) {
       [-0.75, 1.42, -0.23],
     )
     panel(
-      '#275080',
+      '#a96392',
       [-0.79, 1.27, -0.56],
       [0.77, 1.27, -0.56],
       [0.73, 1.39, -0.27],
       [-0.73, 1.39, -0.27],
     )
     box(0, 1.41, 0.5, 1.54, 0.045, 1.5, yellow, '#ffc01a', yellow)
-    box(0, 0.47, -1.952, 2.18, 0.32, 0.055, dark, dark, dark)
-    box(0, 0.23, -1.95, 1.64, 0.14, 0.09, dark, dark, dark)
-    box(0, 0.48, -2, 0.54, 0.2, 0.04, white, white, white)
+    // Faceted tail, inset lamp bar, vents and diffuser.
+    const rear = (color, d, pts) => panel(color, ...pts.map(([u, h]) => [u, h, d]))
+    rear('#f59013', -1.96, [
+      [-1.14, 0.78],
+      [-1.08, 0.96],
+      [1.08, 0.96],
+      [1.14, 0.78],
+      [1.07, 0.31],
+      [0.91, 0.21],
+      [-0.91, 0.21],
+      [-1.07, 0.31],
+    ])
+    rear('#fff394', -1.97, [
+      [-1.08, 0.96],
+      [1.08, 0.96],
+      [1.11, 0.92],
+      [-1.11, 0.92],
+    ])
+    rear('#20142c', -1.98, [
+      [-1.12, 0.83],
+      [1.12, 0.83],
+      [1.02, 0.48],
+      [-1.02, 0.48],
+    ])
+    rear('#100f21', -2, [
+      [-1.07, 0.31],
+      [-0.86, 0.46],
+      [0.86, 0.46],
+      [1.07, 0.31],
+      [0.88, 0.14],
+      [-0.88, 0.14],
+    ])
+    for (const n of [-2, -1, 0, 1, 2])
+      box(0.16 * n, 0.12, -2.025, 0.035, 0.18, 0.08, dark, '#52415a', dark)
+    box(0, 0.535, -2, 0.47, 0.21, 0.05, dark, '#0a0a1d', dark)
+    box(0, 0.65, -2, 0.16, 0.03, 0.08, white, yellow, yellow)
     for (const s of [-1, 1]) {
-      box(s * 0.7, 0.57, -2, 0.63, 0.135, 0.06, red, '#ff134a', red)
-      box(s * 0.7, 0.62, -2.04, 0.51, 0.038, 0.02, white, '#ffcca8', white)
+      for (let j = 0; j < 3; j++) {
+        const u = 0.46 + j * 0.2
+        rear('#e41443', -2.01, [
+          [s * u, 0.79],
+          [s * (u + 0.175), 0.79],
+          [s * (u + 0.115), 0.56],
+          [s * (u - 0.06), 0.56],
+        ])
+        rear('#fff4cd', -2.02, [
+          [s * u, 0.754],
+          [s * (u + 0.146), 0.754],
+          [s * (u + 0.128), 0.71],
+          [s * (u - 0.018), 0.71],
+        ])
+      }
+      for (let j = 0; j < 4; j++)
+        box(s * 0.292, 0.535 + j * 0.07, -2, 0.12, 0.027, 0.06, dark, '#524055', dark)
+      panel(
+        '#352944',
+        [s * 0.13, 1.46, -0.24],
+        [s * 0.27, 1.46, -0.24],
+        [s * 0.27, 1.46, 1.2],
+        [s * 0.13, 1.46, 1.2],
+      )
+      panel(
+        '#332039',
+        [s * 0.13, 0.96, -1.96],
+        [s * 0.27, 0.96, -1.96],
+        [s * 0.27, 0.96, -1.4],
+        [s * 0.13, 0.96, -1.4],
+      )
       box(s * 1.15, 1, -0.15, 0.29, 0.12, 0.24, yellow, '#ffae0f', dark)
       box(s * 0.62, 0.23, -2.02, 0.29, 0.14, 0.18, dark, kit.nitro ? '#1fffff' : '#505374', dark)
       if (kit.nitro) {
         const jet = (w, d) => [s * 0.62 + w, 0.3, -2.13 - d]
-        const l = (running ? 1.12 : 0.52) + 0.14 * sin(time * 41)
+        const l = (running ? 1.21 : 0.65) + 0.14 * sin(time * 41)
         panel(
           '#00dfffaa',
           jet(-0.15, 0),
@@ -269,10 +395,18 @@ export function play(screen, kit, onMetrics) {
     }
     if (kit.wing) box(0, 1.39, -1.7, 2.74, 0.13, 0.58, '#ff4072', '#ba1249', red)
     mesh.sort((a, b) => b.depth - a.depth).forEach((m) => face(m.color, ...m.verts))
+    for (const s of [-1, 1]) {
+      const [u, y] = project(rotate([s * 0.72, 0.67, -2.03]))
+      glow(u, y, 77, '#ff193066')
+      if (kit.nitro) {
+        const [a, b] = project(rotate([s * 0.62, 0.32, -2.27]))
+        glow(a, b, 83, '#00ecff9c')
+      }
+    }
   }
   function draw() {
-    horizon = 266
-    focal = 909 - speed * 0.48
+    horizon = 300
+    focal = 848 - speed * 0.48
     course()
     vehicle()
     if (speed > 145)
@@ -284,42 +418,27 @@ export function play(screen, kit, onMetrics) {
           poly('#ffffff75', [p(r, 0), p(r + 116, 0), p(r + 116, 5)])
         }
       }
-    poly(dark, [
-      [0, 24],
-      [415, 24],
-      [393, 106],
-      [0, 106],
-    ])
-    text('SLIP', 24, 82, 53)
-    text('STREAM', 147, 82, 53, yellow)
-    poly(dark, [
-      [1050, 24],
-      [1280, 24],
-      [1280, 106],
-      [1028, 106],
-    ])
-    text(String(Math.round(speed)).padStart(3, '0'), 1060, 86, 57)
-    text('KM/H', 1186, 84, 27, yellow)
-    rect(dark, 0, 0, 1280, 10)
-    rect(yellow, 0, 0, 1280 * min(1, z / finish), 10)
-    if (!running) {
-      poly(dark, [
-        [393, 601],
-        [906, 601],
-        [889, 674],
-        [376, 674],
+    rect(fade(0, 145, '#0a082caa', '#1b163800'), 0, 0, 1280, 145)
+    for (let j = 0; j < 3; j++) {
+      const u = 37 + 19 * j
+      poly(j === 0 ? white : yellow, [
+        [u, 73],
+        [u + 14, 39],
+        [u + 27, 39],
+        [u + 13, 73],
       ])
-      text(
-        z >= finish ? 'FINISH  ' + elapsed.toFixed(2) + 's' : 'TAP TO RACE',
-        640,
-        653,
-        48,
-        yellow,
-        'center',
-      )
-    } else {
-      text('◎ ' + rings, 32, 752, flash ? 73 : 58, flash ? white : yellow)
-      text(Math.round(finish - z) + ' M', 1244, 752, 46, white, 'right')
+    }
+    text('SLIPSTREAM', 113, 73, 43)
+    text(String(Math.round(speed)).padStart(3, '0'), 1138, 83, 70, white, 'right')
+    text('KM/H', 1151, 81, 30, yellow)
+    if (z >= finish) {
+      rect('#151432cc', 419, 335, 442, 90)
+      text('FINISH  ' + elapsed.toFixed(2) + 's', 640, 397, 49, yellow, 'center')
+    } else if (running) {
+      text('◎ ' + rings, 42, 747, flash ? 68 : 55, flash ? white : yellow)
+      text(Math.round(finish - z) + ' M', 1237, 747, 43, white, 'right')
+      rect('#ffffff48', 40, 773, 1200, 5)
+      rect(yellow, 40, 773, (1200 * z) / finish, 5)
     }
   }
   return { update, draw }

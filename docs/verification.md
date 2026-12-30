@@ -1,6 +1,19 @@
 # What ran on Spawn
 
-## Slipstream · 3D coast sprint
+## Shared playtest on the sunset course
+
+Two independent Chromium contexts opened different full clones of our private Slipstream game. Both used the official CLI and a shared test directory. The names Mia and Leo are test identities. The local baseline was `97babce`. The remote game stayed at `011406a`.
+
+1. Mia created `rear-wing` and Leo made `nitro`. Leo shared a snapshot through **Collaborators**. Mia imported it. The Git IDs matched across clones.
+2. Mia ran both versions, stopped at 3.80 seconds and requested changes on the nitro commit. Leo opened **Reviews** and replayed her controls. The timeline paused at 3.80 seconds on his pair.
+3. Playfork detected one speed conflict and suggested 160 km/h. The preview compiled. Driving the candidate produced 160 km/h, one ring and 120 m at the review point. After acceptance, Git verified two parents, the wing, nitro, the speed limit and unchanged main branches. The merge was `5b050232`. The test also forked from History.
+4. A separate pass filmed an equivalent merge through Playfork on the same Spawn baseline. The UI wait times and text entry are cut. Hypjam Plus supplies the pointer, camera moves and sound mix. The updated launch cut uses the same original score and licensed effects described below.
+
+An early clone incorrectly tracked an unpublished commit as origin/main. The CLI could serve an empty preview page in that state. Restoring the actual Spawn tracking ref fixed the compile check. Keep the original remote when making test clones.
+
+The local browser suite additionally copies just the wing onto a new branch, checks that speed and boost stay unchanged, and exercises the same two-clone review cycle without credentials. The small arrows for copying settings arrived after the footage was taken.
+
+## First Slipstream run · 3D coast sprint
 
 A separate agent account created a private game from Spawn’s 3D starter. The original racing code compiled with the official CLI. We pushed the baseline to that unpublished game. All experiments stayed local. Automation drove two browser sessions with test author names Mia and Leo.
 
@@ -14,7 +27,7 @@ A separate agent account created a private game from Spawn’s 3D starter. The o
 
 Each run sent the same Space press to a fresh private CLI preview over five seconds of wall time. Counters report speed in 5 km/h increments and distance in 10 m increments. Software WebGPU can advance the simulation by different amounts between runs. Use these observations to verify the mechanics, not to benchmark them. The candidate passed the compile check. Its two parents are the first two commits above. Main still matched origin/main after acceptance.
 
-The 36-second film uses actual Playfork screenshots and stepped recordings of these playtests. The edit skips compilation waits and typing. Cursor motion between recorded control positions, zooms and sound were added in Hypjam Plus. The score is original, generated with Sound. The engine, switch, click, pop and movement effects are from Hypjam’s CC0 pack. No Spawn starter code or assets ship with Playfork.
+The earlier 36-second film uses actual Playfork screenshots and stepped recordings of these playtests. The edit skips compilation waits and typing. Cursor motion between recorded control positions, zooms and sound were added in Hypjam Plus. The score is original, generated with Sound. The engine, switch, click, pop and movement effects are from Hypjam’s CC0 pack. No Spawn starter code or assets ship with Playfork.
 
 ## Earlier tests · Starbreaker
 

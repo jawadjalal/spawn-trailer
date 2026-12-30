@@ -1,3 +1,4 @@
+import { team } from './team.js'
 import { validateTake } from './take.js'
 import { record } from './replay.js'
 import { createServer } from 'node:http'
@@ -22,7 +23,9 @@ const repo = repository(
         ? resolve(process.argv[2])
         : slipstream(join(homedir(), '.playfork', 'slipstream')),
 )
+const people = team(repo, process.env.PLAYFORK_TEAM)
 const files = {
+  '/workspace.js': 'web/workspace.js',
   '/': 'web/index.html',
   '/app.js': 'web/app.js',
   '/race.js': 'games/slipstream/slipstream.js',
@@ -65,7 +68,12 @@ async function api({
   duration,
   shas,
   bundle,
+  record: entry,
 }) {
+  if (action === 'people') return people.list()
+  if (action === 'submit') return people.submit(entry)
+  if (action === 'receive') return { sha: people.receive(id, name, sha) }
+  if (action === 'forkRevision') return { path: repo.forkRevision(sha, name) }
   if (action === 'compare') {
     const all = repo.list()
     left =
@@ -81,11 +89,15 @@ async function api({
     const data = repo.compare(left, right)
     allowed.add(data.left.sha)
     allowed.add(data.right.sha)
-    return data
+    return { ...data, shared: people.shared }
   }
   if (action === 'pack' && allowed.has(sha)) return { bundle: repo.pack(name, sha) }
   if (action === 'unpack') return { sha: repo.unpack(name, bundle) }
-  if (action === 'branch') return { path: repo.branch(left, name, edit) }
+  if (action === 'branch') {
+    if (sha && repo.head(left) !== sha)
+      throw Error('Branch moved. Refresh to compare the latest settings.')
+    return { path: repo.branch(left, name, edit) }
+  }
   if (action === 'play' && repo.spawn && allowed.has(sha)) {
     if (recording && !rooms.has(sha))
       throw Error('Finish the current playtest before opening another room.')
@@ -143,7 +155,7 @@ async function api({
   }
   if (action === 'plan') {
     dispose()
-    const plan = repo.plan(left, right)
+    const plan = repo.plan(left, right, shas)
     const key = randomUUID()
     pending = { plan, key }
     const conflicts = await Promise.all(

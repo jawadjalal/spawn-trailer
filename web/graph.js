@@ -65,13 +65,13 @@ export function graph(el, info, pending, select, fork) {
     n.cy = n.y + height / 2
     n.color =
       n.pending || n.parents.length > 1
-        ? '#c3ff5c'
+        ? '#4ad5a3'
         : n.refs.includes('main')
           ? '#edf0fa'
           : n.refs.includes(focus[0])
             ? '#be9aff'
             : n.refs.includes(focus[1])
-              ? '#ffac80'
+              ? '#5ecae8'
               : '#89bafb'
     for (const { from, count } of n.edges) {
       const path = document.createElementNS(ns, 'path')
@@ -161,4 +161,49 @@ export function graph(el, info, pending, select, fork) {
     el.scrollLeft = target.x - el.clientWidth / 2
     el.scrollTop = target.cy - el.clientHeight / 2
   }
+}
+// Draw only actual parent relationships in the recent commit window.
+// Reserve a lane until its parent appears, sharing the lane at a join.
+export function recent(history, focus, limit = 6) {
+  const rows = history.slice(-limit).reverse()
+  const waiting = [],
+    points = new Map()
+  for (const node of rows) {
+    let lane = waiting.indexOf(node.sha)
+    if (lane < 0) lane = waiting.indexOf(null)
+    if (lane < 0) lane = waiting.length
+    waiting[lane] = null
+    points.set(node.sha, { lane, node })
+    for (const parent of node.parents) {
+      if (!rows.some((n) => n.sha === parent) || waiting.includes(parent)) continue
+      const free = waiting[lane] === null ? lane : waiting.indexOf(null)
+      waiting[free < 0 ? waiting.length : free] = parent
+    }
+  }
+  const edges = []
+  const pins = rows.map((node, i) => {
+    const lane = points.get(node.sha).lane
+    const x = 9 + lane * 13,
+      y = 24 + i * 50
+    const color = node.refs.includes('main')
+      ? '#cccdd6'
+      : node.parents.length > 1
+        ? '#57d9ad'
+        : node.refs.includes(focus[0])
+          ? 'var(--left)'
+          : node.refs.includes(focus[1])
+            ? 'var(--right)'
+            : '#858895'
+    for (const p of node.parents) {
+      if (!points.has(p)) continue
+      const h = 24 + rows.findIndex((n) => n.sha === p) * 50
+      const u = 9 + points.get(p).lane * 13
+      const curve = node.parents.length > 1 ? y : h - 50
+      edges.push(
+        `<path stroke="${color}" d="M${x} ${y} V${curve} C${x} ${curve + 32} ${u} ${curve + 18} ${u} ${curve + 50} V${h}"/>`,
+      )
+    }
+    return `<circle cx="${x}" cy="${y}" r="4" stroke="${color}" fill="var(--rail)"/>`
+  })
+  return `<svg aria-hidden="true" width="${18 + 13 * Math.max(0, waiting.length - 1)}" height="${50 * rows.length}" fill="none" stroke-width="1.8">${edges.join('')}${pins.join('')}</svg>`
 }

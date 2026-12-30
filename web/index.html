@@ -3,26 +3,37 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <link rel="icon" href="data:," />
-  <title>Playfork · Compare branches</title>
+  <title>Playfork</title>
   <link rel="stylesheet" href="/style.css" />
   <header>
     <nav>
+      <button id="drawer" class="icon" aria-label="Show branches">
+        <i data-lucide="panel-left"></i>
+      </button>
       <button id="home" aria-label="Compare branches">
-        <svg viewBox="0 0 38 38" width="38" height="38" aria-hidden="true">
-          <path fill="#c3ff5c" d="M2 5h12v6h10V5h12v12h-4v12h-5v5h-6v-6h-4v6h-6v-5H6V17H2z" />
-          <path fill="#0e1016" d="M10 15h5v7h-5zm13 0h5v7h-5z" /></svg
+        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M2 8q0-4 4-4h3v9h6L8 20H2zM23 4h3q4 0 4 4v12h-6l-7-7h6zM9 22l7-7 7 7-7 8z"
+          /></svg
         >Playfork
       </button>
       <span class="slash">/</span>
       <div id="title"></div>
-      <div class="local"><span></span>Local only</div>
-      <button class="icon" id="exchange" aria-label="Exchange branches" title="Exchange branches">
-        <i data-lucide="arrow-right-left"></i>
+      <div class="spacer"></div>
+      <button id="people" aria-label="Collaborators">
+        <span id="faces"></span><span>Collaborators</span><i data-lucide="chevron-down"></i>
       </button>
-      <button class="icon" id="help" aria-label="Help"><i data-lucide="circle-help"></i></button>
+      <button id="exchange" title="Exchange Git bundles" aria-label="Exchange branches">
+        <i data-lucide="arrow-right-left"></i><span>Exchange</span>
+      </button>
+      <button class="icon" id="help" aria-label="Help" title="Help">
+        <i data-lucide="circle-help"></i>
+      </button>
     </nav>
   </header>
-  <main></main>
+  <aside id="rail"></aside>
+  <main><p class="empty muted" role="status">Reading branches…</p></main>
   <dialog></dialog>
   <div id="toast" role="status"></div>
   <script src="/icons.js"></script>
