@@ -1,0 +1,9 @@
+node_modules/
+.env*
+*.log
+.playfork/
+*.bundle
+*.mp4
+*.webm
+*.dat
+.DS_Store
