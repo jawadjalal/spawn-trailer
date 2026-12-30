@@ -23,9 +23,22 @@ Two automated Chromium contexts used the real branch dialog with test authors Mi
 
 The [input sequence](../src/take.js) issues Space, up, down and up. The CLI receives real keyboard events. Movement, frame pacing and collision timing vary between native runs. Metrics and the final displayed frame can differ slightly because the game logs events separately from rendering. Run a few trials before treating a difference as a balance change.
 
-## Footage
+## Hypjam launch cut
 
-The launch edits use real Playfork interactions, frames from the app's replay timeline and gameplay recorded from the official private previews. Native flight shots include the game's Shift slow-motion mode retimed in the edit. Captions, crops, cuts, click highlights, the end card and sound were added in post. Waiting for compilation and capture was cut. The edits are 30 seconds each, 30 fps, H.264/AAC, 1920 × 1080 and 1080 × 1920. The instrumental was generated for the video with Sound. Short effects were synthesized separately. The README GIF is a silent excerpt.
+For the 36-second walkthrough we started with a fresh clone of the same Spawn world at `7788fc1`. Two browser sessions created new commits through Playfork as Mia and Leo. The accepted local merge `95b8b65` has parents `8c69aed` and `6ed7484`. Its game tree matches the first afterburner build exactly.
+
+| Recorded test | Score | Hull left | Shield left |
+| --- | ---: | ---: | ---: |
+| Wingmen alone with rapid fire | 800 | 3 | 0 |
+| Shield alone with heavy blasts | 600 | 3 | 0 |
+| Both upgrades with rapid fire | 800 | 3 | 1 |
+| Both upgrades with heavy blasts | 700 | 3 | 0 |
+| Main in the final comparison | 300 | 2 | 0 |
+| Afterburner in the final comparison | 800 | 3 | 1 |
+
+These are the last reported metrics for this recording. The edit shows selected moments. Scores can vary between runs.
+
+The film uses the actual Playfork interface and replays recorded through private Spawn previews. The edit follows the controls with zooms, a cursor animated between the recorded targets, and click sounds. The branch and author names were filled off camera. We shortened loading waits and retimed gameplay. The only added text is the closing product lockup. Hypjam Lite assembled the twelve shots, mixed the original Sound instrumental with the shot audio and rendered the widescreen film. The README GIF is a silent excerpt.
 
 The bundled game adds an optional callback for offline metric display. The callback version was separately compiled against the merged Spawn checkout. The account-free mode runs the game directly in a browser. When a Spawn clone is supplied, the app always uses the official CLI.
 
