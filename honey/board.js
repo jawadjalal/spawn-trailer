@@ -5,8 +5,8 @@ const screen = new OffscreenCanvas(960, 600)
 const game = flight(screen.getContext("2d"), tuning)
 export const textures = { meadow: {source: screen} }
 export const shader = `
-fn post(c: vec3f, uv: vec2f) -> vec4f {
-  return vec4f(meadow(uv).rgb, 1.);
+fn post(c: vec3f, uv: vec2f) -> vec3f {
+  return meadow(uv).rgb;
 }`
 export const schema = { flap: "button" }
 export const starts = { flap: ["Space","ArrowUp"] }

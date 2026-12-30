@@ -1,3 +1,59 @@
+import { play as shooter } from '/space.js'
+import { bindReplay, replayBar, stopReplay } from '/replay.js'
+const steering = new Set()
+function steer(e) {
+  if (!frames[0]?.space || $('dialog').open || $('#time')) return
+  const keys = [
+    'ArrowUp',
+    'ArrowDown',
+    'ArrowRight',
+    'ArrowLeft',
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
+    'ShiftLeft',
+  ]
+  if (!keys.includes(e.code) || ['INPUT', 'SELECT'].includes(e.target.tagName)) return
+  e.preventDefault()
+  if (e.type === 'keydown') steering.add(e.code)
+  else steering.delete(e.code)
+}
+window.addEventListener('keydown', steer)
+window.addEventListener('keyup', steer)
+window.addEventListener('blur', () => steering.clear())
+function spaceGame(canvas, kit) {
+  let game = shooter(canvas, kit),
+    launch = false,
+    aim = null
+  const pressed = (a, b) => Number(steering.has(a) || steering.has(b))
+  canvas.onpointermove = (e) => {
+    if (!e.buttons) return
+    const box = canvas.getBoundingClientRect()
+    aim = [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]
+  }
+  canvas.onpointerup = canvas.onpointercancel = () => (aim = null)
+  return {
+    reset() {
+      game = shooter(canvas, kit)
+      launch = false
+      aim = null
+    },
+    draw: () => game.draw(),
+    hop: () => {
+      launch = true
+    },
+    tick(dt) {
+      game.update(steering.has('ShiftLeft') ? dt / 3 : dt, {
+        launch,
+        aim,
+        dx: pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'),
+        dy: pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp'),
+      })
+      launch = false
+    },
+  }
+}
 import { flight } from '/flight.js'
 const $ = (s) => document.querySelector(s)
 const root = $('main'),
@@ -30,7 +86,7 @@ function toast(msg) {
   toastTimer = setTimeout(() => ($('#toast').textContent = ''), 4200)
 }
 async function api(action, args = {}) {
-  const res = await fetch('/api', {
+  const res = await fetch(action === 'unpack' ? '/import' : '/api', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ action, ...args }),
@@ -72,15 +128,19 @@ const stage = (i) => `<div class="stage" id="stage${i}"></div>`
 function changes(items) {
   return items
     .map((text) => {
-      const glyph = /rainbow/i.test(text)
-        ? 'rainbow'
-        : /hit|shield/.test(text)
-          ? 'shield-check'
-          : /higher/.test(text)
-            ? 'arrow-up-from-line'
-            : /hops/.test(text)
-              ? 'feather'
-              : 'sparkles'
+      const glyph = /drones/i.test(text)
+        ? 'rocket'
+        : /fire|blasts|shot/i.test(text)
+          ? 'crosshair'
+          : /rainbow/i.test(text)
+            ? 'rainbow'
+            : /hit|shield/.test(text)
+              ? 'shield-check'
+              : /higher/.test(text)
+                ? 'arrow-up-from-line'
+                : /hops/.test(text)
+                  ? 'feather'
+                  : 'sparkles'
       return `<div class="change">${icon(glyph)}${esc(text)}</div>`
     })
     .join('')
@@ -100,6 +160,8 @@ function controls(both) {
   <div class="hint">Press <kbd>Space</kbd> or tap ${both ? 'either game' : 'the game'} to hop</div>`
 }
 function clear() {
+  stopReplay()
+  steering.clear()
   playing = false
   frames = []
   root.innerHTML = ''
@@ -108,7 +170,7 @@ function clear() {
 let lastTime = 0
 function loop(ms) {
   for (const f of frames) {
-    if (playing || !f.started) {
+    if (!f.frozen && !f.stage.classList.contains('in-replay') && (playing || !f.started)) {
       f.game.tick(Math.min((ms - lastTime) / 1000, 0.05))
       f.game.draw()
     }
@@ -134,7 +196,8 @@ function updatePlay() {
   drawIcons()
 }
 function hop() {
-  if (!frames.length) return
+  if (!frames.length || $('#scrub')?.children.length) return
+  if (candidate && $('#accept')) $('#accept').disabled = false
   const paused = !playing
   playing = true
   for (const f of frames) {
@@ -144,13 +207,18 @@ function hop() {
   if (paused) updatePlay()
 }
 function setupControls() {
+  if (frames[0]?.space && $('.hint'))
+    $('.hint').innerHTML =
+      '<kbd>Space</kbd> Launch <kbd>WASD</kbd> Fly <kbd>Shift</kbd> Slow motion'
   on('play', () => {
+    stopReplay()
     if (frames[0]?.started) {
       playing = !playing
       updatePlay()
     } else hop()
   })
   on('reset', () => {
+    stopReplay()
     frames.forEach((f) => {
       f.game.reset()
       f.started = false
@@ -187,15 +255,17 @@ async function native(el, sha, i) {
     const picture = pictures.get(sha) || room.photo
     el.innerHTML =
       (picture ? `<img alt="Game preview" src="${picture}">` : '') +
-      button('open' + i, 'Play in window', 'external-link', 'primary window')
+      button('open' + i, 'Play in window', 'external-link', 'icon')
     const launch = () => {
       pop(room.url, i)
       if (candidate?.sha === sha && $('#accept')) $('#accept').disabled = false
     }
     const btn = $('#open' + i)
+    btn.title = 'Play in window'
     btn.onclick = launch
     el.onclick = (e) => {
-      if (e.target !== btn && !btn.contains(e.target)) launch()
+      if (!el.classList.contains('in-replay') && e.target !== btn && !btn.contains(e.target))
+        launch()
     }
     el.dataset.url = room.url
     if (!picture) {
@@ -239,8 +309,15 @@ function mount(side, i) {
   const el = $('#stage' + i)
   if (!side.game) return native(el, side.sha, i)
   el.innerHTML = `<canvas width="960" height="600" aria-label="Play ${esc(side.name || 'merge')}"></canvas>${button('expand' + i, 'Full screen', 'maximize-2', 'icon')}`
-  const game = flight(el.firstChild.getContext('2d'), side.game)
-  frames.push({ game })
+  const space = side.game.type === 'starbreaker'
+  if (space) {
+    el.firstChild.width = 1280
+    el.firstChild.height = 800
+  }
+  const game = space
+    ? spaceGame(el.firstChild, side.game)
+    : flight(el.firstChild.getContext('2d'), side.game)
+  frames.push({ game, space, stage: el })
   game.draw()
   el.firstChild.onpointerdown = hop
   on('expand' + i, () => el.requestFullscreen())
@@ -258,8 +335,12 @@ async function compare(left, right) {
   clear()
   $('#title').innerHTML = icon('gamepad-2') + '<span>' + esc(info.title) + '</span>'
   const linked = info.left.game && info.right.game
+  const canReplay = info.spawn || linked?.type === 'starbreaker'
+  $('.local').innerHTML = '<span></span>' + (info.spawn ? 'Spawn preview' : 'Local game')
+  document.title = info.title + ' · Playfork'
   root.innerHTML = `<div class="toolbar"><h1>Compare branches</h1><div class="actions">${button('branch', 'New branch', 'plus')}${button('merge', 'Merge branches', 'git-merge', 'primary')}</div></div>
     <section class="pair">${card(info.left, 0)}${card(info.right, 1)}</section>
+    ${canReplay ? replayBar() : ''}
     ${linked ? controls(true) : '<div class="controls">' + button('windows', 'Play side by side', 'columns-2', 'primary') + button('refresh', 'Refresh', 'refresh-cw', 'icon') + '</div><div class="hint">Allow two preview windows in your browser.</div>'}`
   for (const [i, side] of [info.left, info.right].entries()) {
     mount(linked ? side : { ...side, game: null }, i)
@@ -283,10 +364,22 @@ async function compare(left, right) {
       toast('Copied ' + side.path)
     })
   }
+  if (canReplay) {
+    const group = $('.controls')
+    const takes = $('.takes')
+    group.prepend(...takes.children)
+    takes.replaceWith(group)
+    group.classList.add('combined')
+    group.querySelector('#run').classList.remove('primary')
+    group.querySelector('#run i').dataset.lucide = 'repeat-2'
+  }
+  bindReplay({ sides: [info.left, info.right], title: info.title, modal, toast, api, busy })
   $('#merge').disabled = info.left.sha === info.right.sha
   on('branch', branchDialog)
   on('refresh', () => compare(...Object.values(pair())))
   on('windows', () => {
+    if (!$('#stage0').dataset.url || !$('#stage1').dataset.url)
+      return toast('Wait for both previews to load.')
     for (let i = 0; i < 2; i++) {
       const url = $('#stage' + i).dataset.url
       if (!url) return toast('Wait for both previews to load.')
@@ -297,7 +390,13 @@ async function compare(left, right) {
     busy(
       $('#merge'),
       async () => {
-        review = await api('plan', pair())
+        const trigger = $('#merge')
+        const plan = await api('plan', pair())
+        if (!trigger.isConnected) {
+          await api('cancel', { id: plan.id }).catch(() => {})
+          return
+        }
+        review = plan
         choices = review.conflicts.map((c) => c.advice?.pick ?? null)
         renderReview()
         if (!review.conflicts.length) await build()
@@ -327,13 +426,30 @@ function branchDialog() {
     ${button('createBtn', 'Create branch', 'git-branch', 'primary')}
   </form>`,
   )
-  async function config() {
+  async function configureControls() {
+    $('#tune').replaceChildren()
+    $('#error').textContent = ''
     $('#createBtn').disabled = true
     const n = $('#from').value,
       side = (await api('compare', { left: n, right: n })).left
     if ($('#from')?.value !== n) return
     $('#createBtn').disabled = false
     const t = side.game
+    if (side.controls?.length) {
+      $('#tune').innerHTML =
+        '<label>Your name<input id="author" maxlength="24" value="You"></label>' +
+        side.controls
+          .map((spec) => {
+            const bool =
+              spec.choices.length === 2 &&
+              spec.choices.every((o) => ['true', 'false'].includes(o.value))
+            if (bool)
+              return `<label class="toggle"><input type="checkbox" data-field="${esc(spec.key)}" ${spec.value === 'true' ? 'checked' : ''}>${esc(spec.title)}</label>`
+            return `<label>${esc(spec.title)}<select data-field="${esc(spec.key)}">${spec.choices.map((o) => `<option value="${esc(o.value)}" ${o.value === spec.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>`
+          })
+          .join('')
+      return
+    }
     $('#tune').innerHTML = t
       ? `<label>Your name<input id="author" maxlength="24" value="You"></label>
     <label class="toggle"><input id="rainbow" type="checkbox" ${t.rainbow ? 'checked' : ''}>Rainbow trail</label>
@@ -347,20 +463,33 @@ function branchDialog() {
       .join('')}</select></label>`
       : '<p>Edit in a separate folder. Commit your changes there, then refresh here to play.</p>'
   }
+  function config() {
+    configureControls().catch((error) => {
+      if ($('#error')) $('#error').textContent = error.message
+    })
+  }
   $('#from').onchange = config
   config()
   $('#create').onsubmit = (e) => {
     e.preventDefault()
     const name = $('#name').value,
       left = $('#from').value
-    const edit = $('#lift')
+    const fields = Array.from(document.querySelectorAll('#tune [data-field]'))
+    const edit = fields.length
       ? {
           author: $('#author').value,
-          rainbow: $('#rainbow').checked,
-          shield: $('#shield').checked,
-          lift: +$('#lift').value,
+          values: Object.fromEntries(
+            fields.map((f) => [f.dataset.field, f.type === 'checkbox' ? f.checked : f.value]),
+          ),
         }
-      : null
+      : $('#lift')
+        ? {
+            author: $('#author').value,
+            rainbow: $('#rainbow').checked,
+            shield: $('#shield').checked,
+            lift: +$('#lift').value,
+          }
+        : null
     busy($('#createBtn'), async () => {
       try {
         const { path } = await api('branch', { name, left, edit })
@@ -390,6 +519,8 @@ function renderReview() {
   clear()
   const c = review.conflicts
   const reviewing = c.length && choices[0] === 1 ? info.right : info.left
+  const canReplay = info.spawn || reviewing.game?.type === 'starbreaker'
+  const mergedNotes = candidate?.changes?.length ? candidate.changes : null
   root.innerHTML =
     button('back', 'Compare branches', 'arrow-left', 'plain back') +
     `
@@ -397,7 +528,8 @@ function renderReview() {
     <div class="review">
       <div><article class="card"><div class="row"><div class="badge">${icon(candidate ? 'git-merge' : 'git-branch')}</div><h3>${candidate ? 'Merged preview' : pretty(reviewing.name)}</h3></div>
       ${stage(0)}
-      <div class="notes">${changes(candidate?.game ? [candidate.game.rainbow ? 'Leaves a rainbow trail' : '', candidate.game.shield ? 'Blocks the first hit with a bubble' : ''].filter(Boolean) : candidate ? [...new Set([...info.left.changes, ...info.right.changes])] : reviewing.changes)}</div></article>
+      <div class="notes">${changes(mergedNotes || (candidate?.game ? [candidate.game.rainbow ? 'Leaves a rainbow trail' : '', candidate.game.shield ? 'Blocks the first hit with a bubble' : ''].filter(Boolean) : candidate ? [...new Set([...info.left.changes, ...info.right.changes])] : reviewing.changes))}</div></article>
+      ${canReplay && candidate ? replayBar() : ''}
       ${(candidate || reviewing).game ? controls(false) : ''}</div>
       <section class="panel">
       ${c
@@ -413,9 +545,12 @@ function renderReview() {
           ? `<label>Save to a new branch<input id="mergedName" value="${unused()}"></label>${button('accept', 'Accept merge', 'check', 'primary')}`
           : button('preview', 'Preview merge', 'play', 'primary')
       }
+      ${canReplay && !candidate && c.length === 1 ? button('duel', 'Test both merges', 'split') : ''}
       </section></div>`
-  if (candidate && !candidate.game) $('#accept').disabled = true
+  if (candidate) $('#accept').disabled = true
   mount(candidate || reviewing, 0)
+  if (candidate && $('#run')) $('#run').innerHTML = icon('repeat-2') + 'Replay inputs'
+  if (candidate) bindReplay({ sides: [candidate], title: info.title, modal, toast, api, busy })
   setupControls()
   if (!candidate && $('#play')) $('#play').innerHTML = icon('play') + 'Play branch'
   for (const clash of c)
@@ -429,6 +564,7 @@ function renderReview() {
   on('back', () => compare(info.left.name, info.right.name))
   if (!candidate) $('#preview').disabled = choices.includes(null)
   on('preview', build)
+  on('duel', trial)
   on('accept', () =>
     busy($('#accept'), async () => {
       const name = $('#mergedName').value
@@ -444,6 +580,68 @@ function renderReview() {
   )
   drawIcons()
 }
+// Hold every independent edit fixed and vary only the contested change.
+async function trial() {
+  const active = review
+  const clash = active.conflicts[0]
+  const btn = $('#duel')
+  $('#preview').disabled = true
+  try {
+    await busy(
+      btn,
+      async () => {
+        const sides = []
+        for (const i of [0, 1]) {
+          if (!btn.isConnected) return
+          sides.push(await api('build', { id: active.id, choices: [i] }))
+        }
+        if (!btn.isConnected) return
+        clear()
+        root.innerHTML =
+          button('back', 'Resolve clash', 'arrow-left', 'plain back') +
+          `<div class="toolbar"><h1>Test both merges</h1><h3>${esc(clash.title)}</h3></div>
+   <section class="pair">${sides
+     .map(
+       (side, i) => `<article class="card side${i}">
+     <div class="row"><div class="badge">${icon('git-merge')}</div><h3>${esc(clash.labels[i])}</h3></div>
+     ${stage(i)}
+     <div class="notes">${changes(side.changes.filter((n) => n !== clash.labels[i]))}
+     ${button('keep' + i, 'Choose ' + clash.labels[i].slice(0, 32), 'check')}</div>
+   </article>`,
+     )
+     .join('')}</section>${replayBar()}`
+        bindReplay({ sides, title: info.title, modal, toast, api, busy })
+        on('back', renderReview)
+        sides.forEach((side, i) =>
+          on('keep' + i, () =>
+            busy(
+              $('#keep' + i),
+              async () => {
+                const picked = await api('build', { id: active.id, choices: [i] })
+                if (!$('#keep' + i) || review !== active) return
+                if (picked.sha !== side.sha) throw Error('Trial changed. Test again.')
+                choices = [i]
+                candidate = picked
+                renderReview()
+              },
+              'Checking…',
+            ),
+          ),
+        )
+        drawIcons()
+        const run = $('#run')
+        run.disabled = true
+        await Promise.all(sides.map(mount))
+        if (!run.isConnected) return
+        run.disabled = false
+        run.click()
+      },
+      'Building both merges…',
+    )
+  } finally {
+    if (btn.isConnected) $('#preview').disabled = choices.includes(null)
+  }
+}
 function unused() {
   let n = 'combined',
     i = 1
@@ -451,22 +649,91 @@ function unused() {
   return n
 }
 async function build() {
+  const button = $('#preview')
+  const duel = $('#duel')
+  if (duel) duel.disabled = true
   await busy(
-    $('#preview'),
+    button,
     async () => {
-      candidate = await api('build', { id: review.id, choices })
+      const result = await api('build', { id: review.id, choices })
+      // A choice or navigation made while compiling invalidates this view.
+      if (!button.isConnected) return
+      candidate = result
       renderReview()
     },
     'Compiling…',
   )
+  if (duel?.isConnected) duel.disabled = false
 }
+on('exchange', () => {
+  if (!info) return
+  if (!info.branches.includes('main')) return toast('File exchange requires a local main branch.')
+  const branches = [info.left, info.right].filter(
+    (item, i, arr) => item.name !== 'main' && (!i || arr[0].name !== item.name),
+  )
+  modal(
+    'Exchange branches',
+    `<div class="stack">
+  <p>Download commits outside main as a Git bundle. Check the history for private files before sharing.</p>
+  ${branches.map((side, i) => button('download' + i, 'Save ' + side.name + '.bundle', 'download')).join('')}
+  <hr><h3>Bring in a branch</h3>
+  <label>Bundle from a trusted collaborator<input type="file" id="bundle" accept=".bundle"></label>
+  <label>New local branch<input id="alias" maxlength="75" placeholder="friend/flight"></label>
+  <p>Only open trusted game code. Compare starts the game preview.</p>
+  <p id="error"></p>
+  ${button('import', 'Import and compare', 'arrow-right', 'primary')}
+ </div>`,
+  )
+  async function exchange(id, fn) {
+    const error = $('#error')
+    error.textContent = ''
+    await busy($('#' + id), async () => {
+      try {
+        await fn()
+      } catch (e) {
+        error.textContent = e.message
+      }
+    })
+  }
+  branches.forEach(({ name, sha }, i) =>
+    on('download' + i, () =>
+      exchange('download' + i, async () => {
+        const { bundle } = await api('pack', { name, sha })
+        const link = document.createElement('a')
+        link.href = URL.createObjectURL(
+          new Blob([Uint8Array.from(atob(bundle), (ch) => ch.charCodeAt(0))]),
+        )
+        link.download = name.replaceAll('/', '-') + '.bundle'
+        link.click()
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000)
+      }),
+    ),
+  )
+  on('import', () =>
+    exchange('import', async () => {
+      const file = $('#bundle').files[0],
+        name = $('#alias').value.trim()
+      if (!file || !name) throw Error('Choose a file and enter a branch name.')
+      if (file.size > 16 * 1024 * 1024) throw Error('Choose a bundle up to 16 MiB.')
+      const bundle = await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onerror = () => reject(Error('Could not open this file.'))
+        reader.onload = () => resolve(reader.result.split(',')[1])
+        reader.readAsDataURL(file)
+      })
+      await api('unpack', { name, bundle })
+      dialog.close()
+      await compare(info.left.name, name)
+    }),
+  )
+})
 on('home', () => compare())
 on('help', () =>
   modal(
     'Playfork',
     `<div class="stack">
   <p>Unofficial local workspace for Spawn games. Each branch has its own copy. Main stays untouched.</p>
-  <h3>Bring a friend’s branch</h3><p>Fetch it into this game clone as a local branch, then reload. Pick either branch name to swap versions.</p>
+  <h3>Bring a friend’s branch</h3><p>Use the arrows at the top to exchange a Git bundle. Both people need the same base history. Pick either branch name to switch versions.</p>
   <h3>Merge locally</h3><p>Choose a side for each clash. Preview the result and save it under a fresh name. No remote pushes.</p>
   <p>Suggestions use a small local model. You always make the final call.</p></div>`,
   ),

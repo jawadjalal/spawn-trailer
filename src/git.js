@@ -1,11 +1,34 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, cpSync } from 'node:fs'
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  existsSync,
+  cpSync,
+  rmSync,
+  statSync,
+} from 'node:fs'
 import { resolve, join, basename } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
+import { controls, describeControls, tune } from './loadout.js'
 import { playerChanges } from './changes.js'
 import { field, recommend } from './advice.js'
 
+const star = fileURLToPath(new URL('../games/starbreaker', import.meta.url))
+export function starbreaker(path, home) {
+  if (existsSync(join(path, '.git'))) return path
+  mkdirSync(path, { recursive: true })
+  git(path, 'init', '-b', 'main')
+  cpSync(star, path, { recursive: true })
+  git(path, 'add', '--', 'loadout.js', 'board.js', 'starbreaker.js')
+  git(path, 'commit', '-m', 'Launch the interceptor')
+  const r = repository(path, home)
+  r.branch('main', 'wingmen', { values: { drones: true, fireDelay: 150 }, author: 'Mia' })
+  r.branch('main', 'ion-shield', { values: { barrier: true, fireDelay: 480 }, author: 'Leo' })
+  return path
+}
 const honey = fileURLToPath(new URL('../honey', import.meta.url))
 const git = (cwd, ...args) => {
   try {
@@ -92,7 +115,9 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     ? readFileSync(join(dir, 'world.config.yaml'), 'utf8').match(
         /^name:\s*["']?([^"'\n]+)/m,
       )?.[1] || basename(dir)
-    : 'Honey Hop'
+    : existsSync(join(dir, 'starbreaker.js'))
+      ? 'Starbreaker'
+      : 'Honey Hop'
   const head = (name) => g('rev-parse', '--verify', 'refs/heads/' + checkName(name) + '^{commit}')
   const list = () =>
     g('for-each-ref', '--sort=-committerdate', '--format=%(refname:lstrip=2)', 'refs/heads')
@@ -106,11 +131,43 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
         .slice(-80),
       name.replaceAll('/', '+'),
     )
+  function options(sha) {
+    if (!g('ls-tree', sha, '--', 'loadout.js').startsWith('100644 blob')) return []
+    return controls(read(dir, sha, 'loadout.js'))
+  }
   function preview(sha) {
+    if (spawn) return null
+    const specs = options(sha)
+    if (specs.length) {
+      const kit = Object.fromEntries(specs.map((s) => [s.key, JSON.parse(s.value)]))
+      if (
+        ['board.js', 'starbreaker.js'].every(
+          (file) => read(dir, sha, file) === readFileSync(join(star, file), 'utf8'),
+        ) &&
+        tune(readFileSync(join(star, 'loadout.js'), 'utf8'), kit).text ===
+          read(dir, sha, 'loadout.js')
+      )
+        return { type: 'starbreaker', ...kit }
+      return null
+    }
+
     // Never run a clone's JS as Node code. The fast renderer requires exact source matches.
     try {
-      for (const file of ['flight.js', 'board.js'])
-        if (read(dir, sha, file) !== readFileSync(join(honey, file), 'utf8')) return null
+      for (const file of ['flight.js', 'board.js']) {
+        const stored = read(dir, sha, file)
+        const current = readFileSync(join(honey, file), 'utf8')
+        if (
+          stored !== current &&
+          !(
+            file === 'board.js' &&
+            stored ===
+              current
+                .replace('-> vec3f', '-> vec4f')
+                .replace('return meadow(uv).rgb', 'return vec4f(meadow(uv).rgb, 1.)')
+          )
+        )
+          return null
+      }
       return tuning(read(dir, sha, 'tuning.js'))
     } catch {
       return null
@@ -119,10 +176,11 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
   function describe(name, base) {
     const sha = head(name),
       game = preview(sha)
-    let changes = []
+    const specs = options(sha)
+    let changes = describeControls(specs, options(base))
     const original = preview(base)
-    if (game && original) changes = notes(game, original)
-    else if (base !== sha) {
+    if (game && original && !game.type) changes = notes(game, original)
+    else if (base !== sha && !changes.length) {
       const messages = g('log', '--no-merges', '-16', '--format=%B', base + '..' + sha)
       const diff = g(
         'diff',
@@ -147,6 +205,7 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       name,
       sha,
       game,
+      controls: specs,
       author: g('show', '-s', '--format=%an', sha),
       changes,
       path: existsSync(join(folder(name), '.git')) ? folder(name) : null,
@@ -162,42 +221,46 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
     fresh(name)
     const sha = head(from),
       dest = folder(name)
-    const old = edit && preview(sha)
-    if (
-      edit &&
-      (!old ||
+    let change
+    if (edit?.values) {
+      if (!options(sha).length) throw Error('This version does not have editable controls.')
+      change = { file: 'loadout.js', ...tune(read(dir, sha, 'loadout.js'), edit.values) }
+    } else if (edit) {
+      const old = preview(sha)
+      if (
+        !old ||
+        old.type ||
         !Number.isInteger(edit.lift) ||
         edit.lift < 220 ||
         edit.lift > 550 ||
-        ['rainbow', 'shield'].some((k) => k in edit && typeof edit[k] !== 'boolean'))
-    )
-      throw Error('Invalid flight settings.')
-    mkdirSync(resolve(dest, '..'), { recursive: true })
-    g('worktree', 'add', '-b', name, dest, sha)
-    if (edit) {
+        ['rainbow', 'shield'].some((k) => k in edit && typeof edit[k] !== 'boolean')
+      )
+        throw Error('Invalid flight settings.')
       const next = { ...old, ...edit }
       const text = defaults.replace(
         /(lift|rainbow|shield): (true|false|\d+),/g,
         (_, key) => key + ': ' + (key === 'lift' ? next.lift : !!next[key]) + ',',
       )
-      const change = notes(next, old)
-      if (change.length) {
-        writeFileSync(join(dest, 'tuning.js'), text)
-        const author =
-          String(edit.author || 'You')
-            .replace(/[^a-zA-Z0-9 _-]/g, '')
-            .slice(0, 24)
-            .trim() || 'You'
-        git(
-          dest,
-          'commit',
-          '--author=' + author + ' <player@playfork.invalid>',
-          '-m',
-          change.join(' · '),
-          '--',
-          'tuning.js',
-        )
-      }
+      change = { file: 'tuning.js', text, changes: notes(next, old) }
+    }
+    mkdirSync(resolve(dest, '..'), { recursive: true })
+    g('worktree', 'add', '-b', name, dest, sha)
+    if (change?.changes.length) {
+      const author =
+        String(edit.author || 'You')
+          .replace(/[^a-zA-Z0-9 _-]/g, '')
+          .slice(0, 24)
+          .trim() || 'You'
+      writeFileSync(join(dest, change.file), change.text)
+      git(
+        dest,
+        'commit',
+        '--author=' + author + ' <player@playfork.invalid>',
+        '-m',
+        change.changes.join(' · '),
+        '--',
+        change.file,
+      )
     }
     return dest
   }
@@ -214,6 +277,64 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       title,
       spawn,
     }
+  }
+  // Bundles contain committed game history since main. Only a fresh local
+  // ref may be created on import, regardless of the file's advertised name.
+  const bundleLimit = 16 * 1024 * 1024
+  function temporaryBundle(use) {
+    const temp = mkdtempSync(join(tmpdir(), 'playfork-bundle-'))
+    try {
+      return use(join(temp, 'changes.bundle'))
+    } finally {
+      rmSync(temp, { recursive: true, force: true })
+    }
+  }
+  function pack(name, sha) {
+    if (name === 'main' || head(name) !== sha)
+      throw Error('Choose a current branch other than main.')
+    const base = head('main')
+    g('merge-base', base, sha)
+    if (!g('rev-list', '-1', base + '..' + sha))
+      throw Error('There are no commits outside main to share.')
+    return temporaryBundle((path) => {
+      g('bundle', 'create', path, '^' + base, 'refs/heads/' + name)
+      if (statSync(path).size > bundleLimit) throw Error('Bundle exceeds 16 MiB. Use Git directly.')
+      if (!g('bundle', 'list-heads', path).startsWith(sha + ' '))
+        throw Error('Branch changed. Refresh first.')
+      return readFileSync(path).toString('base64')
+    })
+  }
+  function unpack(name, data) {
+    fresh(name)
+    const base = head('main')
+    if (typeof data !== 'string' || data.length > Math.ceil(bundleLimit / 3) * 4)
+      throw Error('Choose a Git bundle up to 16 MiB.')
+    const bytes = Buffer.from(data, 'base64')
+    if (bytes.length > bundleLimit || bytes.toString('base64') !== data)
+      throw Error('Invalid bundle.')
+    return temporaryBundle((path) => {
+      writeFileSync(path, bytes, { mode: 0o600 })
+      const advertised = g('bundle', 'list-heads', path)
+      const headLine = advertised.match(/^([a-f0-9]{40}|[a-f0-9]{64}) refs\/heads\/[^\s]+$/)
+      if (!headLine) throw Error('Choose a bundle containing one branch.')
+      const sha = headLine[1]
+      try {
+        g('bundle', 'verify', path)
+      } catch {
+        throw Error(
+          'Bundle verification failed. Check that both clones have the same base commits.',
+        )
+      }
+      g('bundle', 'unbundle', path)
+      if (g('cat-file', '-t', sha) !== 'commit') throw Error('Expected a game commit.')
+      try {
+        g('merge-base', base, sha)
+      } catch {
+        throw Error('This branch has no shared history with main.')
+      }
+      g('branch', '--no-track', name, sha)
+      return sha
+    })
   }
   function checkout(sha) {
     const temp = mkdtempSync(join(tmpdir(), 'playfork-'))
@@ -246,6 +367,7 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
         const sources = Array.from({ length: 3 }, (_, i) =>
           stages[i] ? git(cwd, 'cat-file', 'blob', stages[i].oid) : null,
         )
+        const specs = file === 'loadout.js' ? options(g('merge-base', a, b)) : []
         const add = (parts) => {
           const id = conflicts.length
           const fields = parts.map(field),
@@ -264,13 +386,18 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
                     : fields[i + 1].value
                   : v.trim().slice(0, 500) || 'Remove lines',
             )
+          const spec = simple && specs.find((s) => s.key === key)
+          if (spec)
+            labels.forEach(
+              (v, i) => (labels[i] = spec.choices.find((o) => o.value === v)?.label || v),
+            )
           if (labels[0] === labels[1])
             labels.forEach((v, i) => (labels[i] = v + ' (' + (i ? right : left) + ')'))
           conflicts.push({
             id,
             file,
             labels,
-            title: key === 'lift' ? 'Jump height' : simple ? key : file,
+            title: spec ? spec.title : key === 'lift' ? 'Jump height' : simple ? key : file,
             sources: parts,
             advice: recommend(...parts),
           })
@@ -320,6 +447,8 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
         if (!prev) throw Error('Unrecognized conflict. Resolve in Git first.')
         entry.chunks.push(merged.slice(prev))
       }
+      // Return the exact playtested commit when picking one of two trials again.
+      const trials = new Map()
       let candidate
       function build(choices) {
         candidate = null
@@ -341,17 +470,15 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
           }
         }
         const tree = git(cwd, 'write-tree').trim()
-        candidate = g(
-          'commit-tree',
-          tree,
-          '-p',
-          a,
-          '-p',
-          b,
-          '-m',
-          'Combine ' + left + ' and ' + right,
-        )
-        return { sha: candidate, game: preview(candidate) }
+        candidate =
+          trials.get(tree) ||
+          g('commit-tree', tree, '-p', a, '-p', b, '-m', 'Combine ' + left + ' and ' + right)
+        trials.set(tree, candidate)
+        return {
+          sha: candidate,
+          game: preview(candidate),
+          changes: describeControls(options(candidate), options(g('merge-base', a, b))),
+        }
       }
       function accept(name, sha) {
         if (!candidate || sha !== candidate || a !== head(left) || b !== head(right))
@@ -366,5 +493,5 @@ export function repository(path, home = join(homedir(), '.playfork', 'trees')) {
       throw e
     }
   }
-  return { list, spawn, title, head, preview, branch, compare, checkout, plan }
+  return { list, spawn, title, head, preview, branch, compare, checkout, plan, pack, unpack }
 }

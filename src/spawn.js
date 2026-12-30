@@ -44,7 +44,7 @@ export function room(repo, sha) {
     child.once('exit', fail)
     let output = ''
     function log(data) {
-      output += data
+      output = (output + data).slice(-8192)
       const url = output.match(/http:\/\/(?:localhost|127\.0\.0\.1):\d+\/[^\s]*\s/)?.[0].trim()
       if (url) {
         clearTimeout(timer)
@@ -56,7 +56,10 @@ export function room(repo, sha) {
   })
   return { ready, close, child }
 }
-export async function snapshot(url) {
+export async function withPreview(url, callback, width = 800) {
+  const target = new URL(url)
+  if (target.protocol !== 'http:' || !['127.0.0.1', 'localhost'].includes(target.hostname))
+    throw Error('Expected a private Spawn preview.')
   const executablePath =
     process.env.PLAYFORK_CHROME ||
     [
@@ -68,19 +71,21 @@ export async function snapshot(url) {
     ...(executablePath ? { executablePath } : { channel: 'chrome' }),
     args: [
       '--mute-audio',
-      ...(process.env.PLAYFORK_SOFTWARE_GPU
+      ...(process.env.PLAYFORK_SOFTWARE_GPU === '1' ||
+      (process.platform === 'linux' &&
+        !existsSync('/dev/dri') &&
+        process.env.PLAYFORK_SOFTWARE_GPU !== '0')
         ? [
             '--enable-unsafe-webgpu',
             '--use-angle=swiftshader',
             '--enable-features=Vulkan',
-            '--disable-vulkan-surface',
             '--use-vulkan=swiftshader',
           ]
         : []),
     ],
   })
   try {
-    const page = await browser.newPage({ viewport: { width: 800, height: 500 } })
+    const page = await browser.newPage({ viewport: { width, height: Math.round((width * 5) / 8) } })
     await page.goto(url)
     await Promise.any(
       page
@@ -89,13 +94,18 @@ export async function snapshot(url) {
           f.waitForFunction(() => globalThis.__core?.edges?.whole > 0, null, { timeout: 25000 }),
         ),
     )
-    await page.waitForTimeout(1300)
+    await page.waitForTimeout(400)
+    return await callback(page)
+  } finally {
+    await browser.close()
+  }
+}
+export async function snapshot(url) {
+  return withPreview(url, async (page) => {
     const frame = await page.screenshot()
     const { data } = PNG.sync.read(frame)
     // A WebGPU adapter can report a draw even if the compositor is still blank.
     if (!data.some((v, i) => v !== data[i % 4])) return null
     return 'data:image/png;base64,' + frame.toString('base64')
-  } finally {
-    await browser.close()
-  }
+  })
 }

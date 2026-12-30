@@ -11,9 +11,10 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
-    "check": "node --check web/app.js && node --check src/server.js",
+    "check": "node --check web/app.js && node --check web/replay.js && node --check src/server.js && node --check scripts/playtest.js",
     "prestart": "node src/install.js",
-    "browser": "node scripts/browser.js"
+    "browser": "node scripts/browser.js --starbreaker && node scripts/browser.js",
+    "playtest": "node scripts/playtest.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^6.0.1",

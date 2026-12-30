@@ -53,6 +53,9 @@ export function recommend(base, a, b) {
   if (Math.abs(l - r) < 0.001) return null
   const pick = l > r ? 0 : 1
   const losing = pick ? a : b
+  if (old?.key === 'fireDelay' && +field(pick ? b : a)?.value < +field(losing)?.value) {
+    return { pick, model: 'Local AI', reason: 'You can fire again sooner after a miss.' }
+  }
   const reason = !losing?.trim()
     ? 'It keeps the existing behavior available for testing.'
     : /\b(TODO|FIXME|debugger)\b/i.test(losing)
